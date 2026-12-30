@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14100e">
+  <title>Ghar FM</title>
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/radio.css">
+  <script type="module" src="/static/landing.js"></script>
+</head>
+<body class="landing">
+  <header>
+    <a class="brand" href="/" lang="en">
+      <svg viewBox="0 0 44 32" aria-hidden="true"><path d="M2 14v4m6-9v14M14 4v24m6-17v10m6-20v30m6-24v18m6-14v10m5-7v4"/></svg>
+      GHAR FM
+    </a>
+    <nav>
+      
+      <button id="language" type="button"></button>
+    </nav>
+  </header>
+  <main>
+    <div id="set" aria-hidden="true" inert></div>
+    <h1 data-t="tagline"></h1>
+    <div class="actions">
+      <button class="primary" id="try" data-t="try"></button>
+      <a class="secondary" href="/studio" data-t="start"></a>
+    </div>
+    <div id="notice" role="status"></div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14100e">
+  <title>Ghar FM</title>
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/studio.css">
+  <script type="module" src="/static/studio.js"></script>
+</head>
+<body class="studio">
+  <header>
+    <a class="brand" href="/" lang="en">
+      <svg viewBox="0 0 44 32" aria-hidden="true"><path d="M2 14v4m6-9v14M14 4v24m6-17v10m6-20v30m6-24v18m6-14v10m5-7v4"/></svg>
+      GHAR FM
+    </a>
+    <nav>
+      
+      <button id="language" type="button"></button>
+    </nav>
+  </header>
+  <main>
+    <div id="notice" role="status"></div>
+    <section id="welcome" hidden>
+      <h1 data-t="start"></h1>
+      <form id="familyForm">
+        <label><span data-t="familyName"></span>
+          <input name="name" required maxlength="40" autocomplete="off" pattern=".*\S.*">
+        </label>
+        <button class="primary" data-t="create"></button>
+      </form>
+    </section>
+    <div id="desk" hidden>
+      <div class="mast">
+        <p data-t="studio"></p>
+        <h1 id="heading"></h1>
+        <p id="demo" data-t="demo" hidden></p>
+      </div>
+      <section id="links">
+        <h2 data-t="links"></h2>
+        <p data-t="private"></p>
+        <div id="listener" hidden>
+          <label for="radioURL" data-t="radioLink"></label>
+          <div class="copy">
+            <input id="radioURL" readonly>
+            <button data-copy="radioURL" data-t="copy"></button>
+          </div>
+          <div class="links">
+            <a id="openRadio" target="_blank" rel="noopener" data-t="openRadio"></a>
+            <a id="share" target="_blank" rel="noopener noreferrer" data-t="share"></a>
+          </div>
+        </div>
+        <label for="studioURL" data-t="studioLink"></label>
+        <div class="copy">
+          <input id="studioURL" readonly>
+          <button data-copy="studioURL" data-t="copy"></button>
+        </div>
+      </section>
+      <div class="columns">
+        <section>
+          <h2 data-t="stations"></h2>
+          <form id="stationForm">
+            <label><span data-t="name"></span>
+              <input name="name" required maxlength="40" pattern=".*\S.*">
+            </label>
+            <label><span data-t="relation"></span>
+              <input name="relation" maxlength="60">
+            </label>
+            <button data-t="add" class="primary"></button>
+          </form>
+          <div id="stations"></div>
+        </section>
+        <aside>
+          <section>
+            <h2 data-t="broadcast"></h2>
+            <div id="scheduled" hidden>
+              <h3></h3>
+              <p></p>
+              <button id="cancel" data-t="cancel"></button>
+            </div>
+            <form id="plan">
+              <p data-t="plan"></p>
+              <label><span data-t="title"></span>
+                <input name="title" maxlength="60" required pattern=".*\S.*">
+              </label>
+              <label><span data-t="when"></span>
+                <input name="date" type="datetime-local" step="1" required>
+              </label>
+              <button data-t="schedule"></button>
+            </form>
+          </section>
+          <section>
+            <h2 data-t="replies"></h2>
+            <div id="replies"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <template id="station">
+      <article>
+        <div class="station-top">
+          <div>
+            <b></b>
+            <h3></h3>
+            <p></p>
+          </div>
+          <button class="remove" data-t="removeStation"></button>
+        </div>
+        <div class="composer">
+          <button class="record"></button>
+          <button class="file" data-t="choose"></button>
+          <input type="file" accept="audio/*,.m4a,.mp4,.webm,.ogg" hidden>
+        </div>
+        <div class="preview" hidden>
+          <p data-t="preview"></p>
+          <audio controls preload="metadata"></audio>
+          <div>
+            <button class="publish primary" data-t="publish"></button>
+            <button class="discard" data-t="discard"></button>
+          </div>
+        </div>
+        <div class="messages"></div>
+      </article>
+    </template>
+  </main>
+</body>
+</html>

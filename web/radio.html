@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14100e">
+  <title>Ghar FM</title>
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/radio.css">
+  <script type="module" src="/static/radio.js"></script>
+</head>
+<body class="radio">
+  <header>
+    <a class="brand" href="/" lang="en">
+      <svg viewBox="0 0 44 32" aria-hidden="true"><path d="M2 14v4m6-9v14M14 4v24m6-17v10m6-20v30m6-24v18m6-14v10m5-7v4"/></svg>
+      GHAR FM
+    </a>
+    <nav>
+      <a id="demoStudio" data-t="studio" hidden></a>
+      <button id="language" type="button"></button>
+    </nav>
+  </header>
+  <main>
+    <div id="set"></div>
+    <div class="actions">
+      <button id="action" class="primary" disabled></button>
+      <div id="notice" role="status"></div>
+    </div>
+  </main>
+</body>
+</html>

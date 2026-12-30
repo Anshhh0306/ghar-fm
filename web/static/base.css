@@ -1,0 +1,103 @@
+@font-face {
+  font-family: "Mukta";
+  font-weight: 400;
+  src: url("/static/fonts/mukta-latin-400.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-2199;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 400;
+  src: url("/static/fonts/mukta-devanagari-400.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0900-097F,U+1CD0-1CFF,U+200C-200D,U+20B9,U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 600;
+  src: url("/static/fonts/mukta-latin-600.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-2199;
+}
+@font-face {
+  font-family: "Mukta";
+  font-weight: 600;
+  src: url("/static/fonts/mukta-devanagari-600.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0900-097F,U+1CD0-1CFF,U+200C-200D,U+20B9,U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "Rozha One";
+  font-weight: 400;
+  src: url("/static/fonts/rozha-one-latin-400.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-2199;
+}
+@font-face {
+  font-family: "Rozha One";
+  font-weight: 400;
+  src: url("/static/fonts/rozha-one-devanagari-400.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0900-097F,U+1CD0-1CFF,U+200C-200D,U+20B9,U+A8E0-A8FF;
+}
+:root {
+  --room: #14100e;
+  --teak: #5b3320;
+  --teak-lit: #8a5433;
+  --cloth: #c9b48a;
+  --ivory: #f3e6c8;
+  --lamp: #ffb454;
+  --eye: #6dffa0;
+  --onair: #e2452f;
+  --display: "Rozha One", serif;
+  color-scheme: dark;
+  background: var(--room);
+  color: var(--ivory);
+  font: 400 19px/1.4 Mukta, sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p { margin: 0 }
+h1, h2 { font: 400 40px/1.2 var(--display); overflow-wrap: anywhere }
+button, input, a { color: inherit; font: inherit; touch-action: manipulation }
+button, .primary, .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  min-height: 48px;
+  padding: .4em 1.2em;
+  border-radius: 30px;
+  border: 1px solid #c9b48a77;
+  background: transparent;
+  text-decoration: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled { cursor: default }
+button:not(:disabled):active, .primary:active, .secondary:active { transform: translateY(2px) }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 4px }
+a { text-underline-offset: .18em }
+@media (hover:hover) {
+  a:hover, button:enabled:hover, .secondary:hover { border-color: var(--ivory); filter: brightness(1.14) }
+}
+.primary {
+  background: linear-gradient(#fff5db, var(--ivory) 65%, #e7cd9e);
+  color: #321906;
+  border-color: #fff0ce;
+  box-shadow: 0 3px 0 #a38354, 0 6px 0 #221712, 0 10px 20px #0009;
+}
+.recording { background: var(--onair); border-color: #ff9982; color: white; box-shadow: 0 4px #77190e }
+header, nav, .brand { display: flex; align-items: center }
+header { justify-content: space-between; margin: 0 auto; width: min(92%, 1100px); padding: 19px 0; z-index: 1 }
+nav { gap: 1em }
+.brand { font: 400 29px/1 var(--display); text-decoration: none; gap: .4em; letter-spacing: .03em }
+.brand svg { stroke: var(--lamp); width: 1.3em; fill: none; stroke-width: 2.6; stroke-linecap: round; overflow: visible }
+#language { min-height: 44px; padding: .25em 1.05em }
+#notice { min-height: 1.5em; color: #ffdcab; text-align: center }
+@media (max-width: 640px) {
+  header { padding: 10px 0 }
+  .brand { font-size: 22px }
+  nav { gap: .6em }
+  #language { padding-inline: .75em }
+}

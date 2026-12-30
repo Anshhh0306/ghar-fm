@@ -1,0 +1,40 @@
+import { translate, t } from "./i18n.js";
+import { request, link } from "./api.js";
+import { createRadio } from "./radio-view.js";
+
+const view = createRadio();
+view.root.classList.add("lit");
+view.dial(96.4, .83);
+const button = document.querySelector("#try");
+let error = "";
+function render() {
+  const names = ["sampleMother", "sampleKabir", "sampleAarohi", "sampleFather", "sampleMeera"].map(k => t(k));
+  view.stations(names.map((name, i) => ({ name, freq: [89.6, 93.2, 96.4, 101, 106.2][i] })));
+  view.identify({ name: names[2], relation: t("sampleRelation") });
+  document.querySelector("#notice").textContent = error ? t(error) : "";
+  button.textContent = t(button.disabled ? "loading" : "try");
+}
+translate(render);
+button.onclick = async () => {
+  button.disabled = true;
+  error = "";
+  render();
+  try {
+    const { value } = await request("demo", "POST");
+    try { sessionStorage.setItem("demo:" + value.radio_key, value.studio_key); }
+    catch {
+      // Keep a way back to the demo studio when tab storage is disabled.
+      const studio = document.createElement("a");
+      studio.href = link("studio", value.studio_key);
+      studio.dataset.t = "studio";
+      studio.textContent = t("studio");
+      document.querySelector("main").append(studio);
+    }
+    location.assign(link("radio", value.radio_key));
+  } catch (e) {
+    error = e.message;
+  } finally {
+    button.disabled = false;
+    render();
+  }
+};

@@ -1,0 +1,86 @@
+body { min-height: 100svh; background: radial-gradient(ellipse at top, #46241488, transparent 700px), var(--room) }
+main { width: min(92%, 1100px); margin: auto; padding-bottom: 5em }
+#notice {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #302118;
+  border-bottom: 1px solid var(--lamp);
+  padding: .65em;
+}
+#notice:empty { display: none }
+#welcome { max-width: 560px; margin: 16svh auto 0; padding-block: 32px; border-block: 3px double #cd9257 }
+#welcome h1 { margin-bottom: .8em }
+.mast { padding: 2em 0 1.4em }
+.mast h1 { font-size: clamp(42px,6vw,78px); line-height: 1.15 }
+.mast p, b, label { color: #f5c180 }
+.mast p:first-child { font-size: 22px; font-weight: 600 }
+#links {
+  border-block: 3px double #b58b5f;
+  padding-block: 1.15em 1.6em;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .4em 2em;
+}
+#links h2, #links > p { grid-column: 1/-1 }
+#links > p { margin-bottom: .4em; color: #ffe3c1 }
+#listener { grid-area: 3/1/6; min-width: 0 }
+#listener[hidden] ~ * { grid-column: 1/-1 }
+#links > label { align-self: end }
+.copy, .links, .station-top, .message, .composer, .preview div {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+}
+#listener .copy { margin-top: .4em }
+.links { flex-wrap: wrap; margin-top: .7em; column-gap: 1.3em }
+label { display: block; font-weight: 600 }
+input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: .3em;
+  padding: .45em .7em;
+  background: #110d0b;
+  border: 1px solid #af875e;
+  border-radius: 8px;
+  font-weight: 400;
+  color: var(--ivory);
+}
+.copy input { margin: 0 }
+.columns { display: grid; grid-template-columns: 1.7fr 1fr; gap: 5%; margin-top: 2em }
+.columns > *, #links > * { min-width: 0 }
+h2 { font-size: 33px }
+.columns h2 { margin: 0 0 .55em }
+aside section + section { margin-top: 2em; padding-top: 1.4em; border-top: 1px solid #815730 }
+form { display: grid; gap: .95em }
+form button { justify-self: start }
+#stationForm { grid-template-columns: 2fr 3fr }
+#stationForm label { display: flex; flex-direction: column; justify-content: end }
+#stationForm button { grid-column: 1/-1 }
+article {
+  padding: 1.3em 0;
+  margin-top: 1.6em;
+  border-top: 3px double #a0774e;
+}
+h3 { font: 400 38px/1.2 var(--display); margin: .16em 0; overflow-wrap: anywhere }
+#scheduled h3 { font-size: 27px }
+#scheduled button { margin-top: .75em }
+.station-top { justify-content: space-between }
+.station-top div { min-width: 0; overflow-wrap: anywhere }
+.station-top button { flex-shrink: 0 }
+.composer, .preview div { flex-wrap: wrap; margin: 1em 0 }
+.preview { margin-block: 1em }
+audio { display: block; width: 100%; margin: .5em 0 }
+button { padding: .4em .95em; line-height: 1.2 }
+button:disabled { opacity: .64 }
+.remove { padding: .4em .2em; color: #ffc398; border: 0; text-decoration: underline; text-underline-offset: .23em }
+.message { border-top: 1px solid #966c4655; padding: .7em 0; flex-wrap: wrap }
+.message p { flex: 1; min-width: 120px; font-size: 18px; color: #f0d3af }
+@media (max-width: 850px) {
+  .columns, #links, #stationForm { grid-template-columns: 100% }
+  .columns { gap: 1.4em }
+  #listener { grid-area: auto; margin-bottom: .8em }
+  .mast { padding-top: 1em }
+  #welcome { margin-top: 9svh }
+}

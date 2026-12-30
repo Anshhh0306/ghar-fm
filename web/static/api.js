@@ -1,0 +1,86 @@
+export const key = () => location.hash.slice(1);
+export const link = (page, secret) => `${location.origin}/${page}#${secret}`;
+export const pathId = id => encodeURIComponent(id);
+
+function reason(status, path) {
+  if (status === 401 || status === 403) return "wrongKey";
+  if (status === 404) return "missing";
+  if (status === 429) return "wait";
+  if (status === 409 && path === "stations") return "stationLimit";
+  if (status === 409) return path === "broadcast" ? "needMessage" : "full";
+  if (status === 413) return "limits";
+  if (status === 415) return "badAudio";
+  return status >= 500 ? "connection" : "invalid";
+}
+
+export async function request(path, method = "GET", data, { etag, audio, timeout = 15000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  const headers = {};
+  if (key() && !["time", "families", "demo"].includes(path)) {
+    if (!/^[A-Za-z0-9_-]+$/.test(key())) {
+      clearTimeout(timer);
+      throw new Error("wrongKey");
+    }
+    headers["X-Ghar-Key"] = key();
+  }
+  if (etag) headers["If-None-Match"] = etag;
+  let body = data;
+  if (data && !(data instanceof Blob)) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(data);
+  }
+  try {
+    const result = await fetch("/api/" + path, {
+      method, headers, body, signal: controller.signal, cache: "no-store", credentials: "omit", redirect: "error"
+    });
+    if (result.status === 304 || result.status === 204) return {};
+    if (!result.ok) throw new Error(reason(result.status, path), { cause: result.status });
+    const value = audio ? await result.arrayBuffer() : await result.json();
+    return { value, etag: result.headers.get("ETag") };
+  } catch (e) {
+    if (typeof e.cause === "number") throw e;
+    throw new Error("connection");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const audioBytes = async id => (await request("audio/" + pathId(id), "GET", undefined,
+  { audio: true, timeout: 45000 })).value;
+
+export function sendClip(path, clip) {
+  return request(path + "?duration_ms=" + clip.duration, "POST", clip.blob, { timeout: 90000 });
+}
+
+export function watchFamily(role, receive, error) {
+  let etag, running = false, pending = false;
+  const original = key();
+  async function poll(force = false) {
+    if (original !== key()) return;
+    if (running) { pending ||= force; return; }
+    running = true;
+    try {
+      const response = await request("family", "GET", undefined, { etag, timeout: 10000 });
+      if (original !== key()) return;
+      if (response.value && response.value.role !== role) throw new Error("wrongKey");
+      error("");
+      if (response.value) {
+        receive(response.value);
+        etag = response.etag;
+      }
+    } catch (e) {
+      error(e.message === "wrongKey" ? "wrongKey" : "offline");
+    } finally {
+      running = false;
+      if (pending) { pending = false; poll(); }
+    }
+  }
+  setInterval(poll, 3000);
+  window.addEventListener("online", () => poll(true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(true); });
+  poll();
+  return () => poll(true);
+}
+
+window.addEventListener("hashchange", () => location.reload());
