@@ -268,3 +268,10 @@ def test_oversized_json_is_refused(tmp_path: Path, seed_dir: Path) -> None:
     with TestClient(application) as client:
         response = client.post("/api/families", json={"name": "x" * 20_000})
     assert response.status_code == 413
+
+
+def test_pages_and_scripts_are_rechecked_after_an_update(tmp_path: Path) -> None:
+    with TestClient(create_app(data_dir=tmp_path)) as client:
+        for path in ("/radio", "/static/radio.js"):
+            assert client.get(path).headers["cache-control"] == "no-cache"
+        assert client.get("/api/time").headers["cache-control"] == "no-store"

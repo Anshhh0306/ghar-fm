@@ -81,6 +81,8 @@ class SecurityHeadersMiddleware:
                 headers = MutableHeaders(scope=message)
                 for key, value in extra.items():
                     headers[key] = value
+                # Browsers must check for updates, or an old script can meet a new one.
+                headers.setdefault("Cache-Control", "no-cache")
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
