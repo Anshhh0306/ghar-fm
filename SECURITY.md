@@ -12,6 +12,9 @@ only its SHA-256 hash. A lost link cannot be recovered.
 
 - Every request is limited to the family its key belongs to. Radio keys cannot read replies, and cannot add or delete.
 - Uploads are recognised by their content, not their name or declared type. Limit: 4 MB and 90 seconds.
+- The family photo is JPEG only, 2 MB at most, and opens only with that family's key. The browser re-encodes it before
+  upload, which removes the location saved in the original.
+- The QR code for a second radio is drawn in the browser, so no other service sees the private link.
 - Family creation and uploads are rate limited. Names are length-checked and shown as text, never as HTML.
 - Pages use a strict content security policy: no inline scripts and nothing loaded from other sites.
 - Demo families are deleted after 24 hours, when the next demo is created.
