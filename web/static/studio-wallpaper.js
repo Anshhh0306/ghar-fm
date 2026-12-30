@@ -6,6 +6,8 @@ export function wallpaperPicker(section, save) {
   const group = section.querySelector("#choices");
   const file = section.querySelector("#photoFile");
   const controls = section.querySelector("#photoControls");
+  const wall = document.querySelector("#wall");
+  const showPhoto = photoLoader(wall.firstChild);
   let family, pending;
 
   for (const name of wallpapers) {
@@ -40,6 +42,8 @@ export function wallpaperPicker(section, save) {
       button.setAttribute("aria-checked", button.value === chosen);
       button.tabIndex = button.value === chosen ? 0 : -1;
     }
+    wall.className = chosen;
+    showPhoto(chosen === "photo" ? family.photo : null);
     controls.hidden = !family.photo;
     load(family.photo);
   }

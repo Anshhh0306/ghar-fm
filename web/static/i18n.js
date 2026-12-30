@@ -92,7 +92,7 @@ const copy = {
   changePhoto: ["Change photo", "फ़ोटो बदलें"],
   removePhoto: ["Remove photo", "फ़ोटो हटाएँ"],
   badPhoto: ["We couldn’t read this photo. Please choose another.", "यह फ़ोटो नहीं खुली। दूसरी फ़ोटो चुनिए।"],
-  wallHint: ["It changes on the radio by itself. Only your family can see the photo.", "रेडियो पर वॉलपेपर अपने आप बदल जाएगा। फ़ोटो सिर्फ़ आपके परिवार को दिखेगी।"],
+  wallHint: ["It changes here and on every radio together. Only your family can see the photo.", "वॉलपेपर यहाँ और हर रेडियो पर एक साथ बदल जाएगा। फ़ोटो सिर्फ़ आपके परिवार को दिखेगी।"],
   familyName: ["Family name", "परिवार का नाम"],
   create: ["Create radio", "रेडियो बनाइए"],
   links: ["Your family’s links", "आपके परिवार के लिंक"],

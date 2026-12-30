@@ -35,6 +35,7 @@ body {
   color: var(--ink);
   background: var(--wall);
   min-height: 100svh;
+  isolation: isolate;
   padding: 14px 14px 24px;
   --width: 940px;
 }
@@ -83,6 +84,7 @@ button:disabled { cursor: default }
 .primary:enabled:active, .recording:enabled:active { transform: translateY(8px); box-shadow: none }
 #notice { text-align: center; overflow-wrap: anywhere; width: fit-content; margin: auto; max-width: 100% }
 #notice:empty { display: none }
+#wall { position: fixed; inset: 0; z-index: -1; pointer-events: none }
 .marigold { background-image: url("./wallpapers/marigold.svg") }
 .cracker { background: url("./wallpapers/cracker.svg") center top / cover }
 .wood { background-image: url("./wallpapers/wood.svg") }

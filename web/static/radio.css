@@ -1,5 +1,4 @@
-body { isolation: isolate; --width: 490px; --gap: clamp(12px, 100svh - 778px, 66px) }
-#wall { position: fixed; inset: 0; z-index: -1; pointer-events: none }
+body { --width: 490px; --gap: clamp(12px, 100svh - 778px, 66px) }
 .night {
   --wall: #0f1f3a;
   --body: #1d3459;
