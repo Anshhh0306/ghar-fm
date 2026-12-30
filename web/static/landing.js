@@ -4,13 +4,13 @@ import { createRadio } from "./radio-view.js";
 
 const view = createRadio();
 view.root.classList.add("lit");
-view.dial(96.4, .83);
+view.dial(97.4, .83);
 const button = document.querySelector("#try");
 let error = "";
 function render() {
-  const names = ["sampleMother", "sampleKabir", "sampleAarohi", "sampleFather", "sampleMeera"].map(k => t(k));
-  view.stations(names.map((name, i) => ({ name, freq: [89.6, 93.2, 96.4, 101, 106.2][i] })));
-  view.identify({ name: names[2], relation: t("sampleRelation") });
+  const names = ["sampleMeera", "sampleRajesh", "sampleAarav", "sampleSunita", "sampleKabir"].map(k => t(k));
+  view.stations(names.map((name, i) => ({ id: name, name, freq: [89.6, 93.2, 97.4, 101.2, 105.6][i] })));
+  view.identify({ id: names[2], name: names[2], relation: t("sampleRelation") });
   document.querySelector("#notice").textContent = error ? t(error) : "";
   button.textContent = t(button.disabled ? "loading" : "try");
 }

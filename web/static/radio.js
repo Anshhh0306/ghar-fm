@@ -21,7 +21,7 @@ const power = find("#power");
 let family, engine, player, station;
 let freq = 98, level = 75, strength = 0, offset = 0;
 let on = false, warm = false, live = false, interrupted = false;
-let countdown = 0, airing = false, closing = false, lastItem, lastCue;
+let countdown = 0, hushed = false, airing = false, closing = false, lastItem, lastCue;
 let startTimer, frame, pendingClock, lastPulse = 0;
 let demoKey, scheduling = false, lock, requestingLock = false;
 let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
@@ -83,7 +83,7 @@ function tune(value) {
   strength = signalStrength(freq, near);
   station = freq === near?.freq ? near : null;
   view.dial(freq, strength);
-  if (warm && !player.show) {
+  if (warm && !player.show && !hushed) {
     if (station && old?.id !== station.id) {
       engine.click();
       // A listener may have approached very slowly. Start the newest message in full.
@@ -106,7 +106,7 @@ function tick(force = false) {
   countdown = count;
   airing = !!moment;
   if (changed && count && count <= 10) {
-    if (on) engine.click(.22);
+    if (on) engine.click(2);
     if (!reduced.matches) {
       root.classList.add("beat");
       setTimeout(() => root.classList.remove("beat"), 600);
@@ -117,7 +117,9 @@ function tick(force = false) {
     root.classList.add("fireworks");
     setTimeout(() => root.classList.remove("fireworks"), 2800);
   }
-  const wasClosing = closing;
+  const wasClosing = closing || hushed;
+  // The last ten seconds fall silent so only the ticks lead into the first voice.
+  hushed = warm && count > 0 && count <= 10 && !cue;
   live = warm && airing;
   closing = warm && greeting;
   lastItem = item;
@@ -128,6 +130,9 @@ function tick(force = false) {
     if (live && next) view.dial(next.freq, 1);
     engine.signal(1);
     player.broadcast(show, cue, force);
+  } else if (hushed) {
+    player.reset();
+    engine.signal(0, false);
   } else if (closing) {
     station = null;
     player.reset();

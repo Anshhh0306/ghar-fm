@@ -73,7 +73,7 @@ export class Engine {
   }
 
   signal(s, on = true) {
-    this.adjust(this.hiss.gain, on ? .069 * (1 - s) : 0);
+    this.adjust(this.hiss.gain, on ? .3 * (1 - s) : 0);
     this.adjust(this.whistle.gain, on ? .006 * Math.sin(Math.PI * s) ** 2 : 0);
     this.adjust(this.osc.frequency, 380 + 1160 * (1 - s), .055);
     this.adjust(this.voice.gain, on ? s ** 1.6 : 0);
