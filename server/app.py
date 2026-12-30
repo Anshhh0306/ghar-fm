@@ -20,7 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from server import families
-from server.audio import save_audio_stream
+from server.audio import save_audio_stream, save_photo_stream
 from server.db import init_db, open_connection
 from server.errors import ApiError
 from server.limits import (
@@ -35,6 +35,7 @@ from server.limits import (
     validate_relation,
     validate_starts_at_ms,
     validate_title,
+    validate_wallpaper,
 )
 
 mimetypes.add_type("text/javascript", ".js")
@@ -46,6 +47,7 @@ mimetypes.add_type("image/svg+xml", ".svg")
 CSP_VALUE = (
     "default-src 'self'; "
     "media-src 'self' blob:; "
+    "img-src 'self' blob:; "
     "base-uri 'self'; "
     "object-src 'none'; "
     "frame-ancestors 'none'"
@@ -524,6 +526,89 @@ def create_app(
         families.require_role(auth, "studio")
         families.delete_broadcast(conn, family_id=auth.family_id)
         return Response(status_code=204)
+
+    @application.put("/api/wallpaper")
+    async def api_put_wallpaper(
+        request: Request,
+        x_ghar_key: str | None = Header(default=None),
+        conn: sqlite3.Connection = Depends(_get_db),
+    ) -> JSONResponse:
+        auth = families.authenticate(conn, x_ghar_key, request.app.state.now_ms())
+        families.require_role(auth, "studio")
+        body = await _read_json_object(request)
+        wallpaper = validate_wallpaper(body.get("wallpaper"))
+        result = families.set_wallpaper(
+            conn,
+            family_id=auth.family_id,
+            wallpaper=wallpaper,
+        )
+        return JSONResponse(status_code=200, content=result)
+
+    @application.post("/api/wallpaper/photo", status_code=201)
+    async def api_upload_wallpaper_photo(
+        request: Request,
+        x_ghar_key: str | None = Header(default=None),
+        conn: sqlite3.Connection = Depends(_get_db),
+    ) -> JSONResponse:
+        auth = families.authenticate(conn, x_ghar_key, request.app.state.now_ms())
+        families.require_role(auth, "studio")
+        request.app.state.limiter.check(
+            "upload",
+            client_ip(request),
+            UPLOAD_LIMIT,
+            UPLOAD_WINDOW_S,
+        )
+        photo_id = families.generate_id()
+        photo_path = request.app.state.audio_dir / photo_id
+        await save_photo_stream(request.stream(), photo_path)
+        try:
+            result = families.set_wallpaper_photo(
+                conn,
+                family_id=auth.family_id,
+                photo_id=photo_id,
+                audio_dir=request.app.state.audio_dir,
+            )
+        except BaseException:
+            photo_path.unlink(missing_ok=True)
+            raise
+        return JSONResponse(status_code=201, content=result)
+
+    @application.delete("/api/wallpaper/photo", status_code=204)
+    def api_delete_wallpaper_photo(
+        request: Request,
+        x_ghar_key: str | None = Header(default=None),
+        conn: sqlite3.Connection = Depends(_get_db),
+    ) -> Response:
+        auth = families.authenticate(conn, x_ghar_key, request.app.state.now_ms())
+        families.require_role(auth, "studio")
+        families.delete_wallpaper_photo(
+            conn,
+            family_id=auth.family_id,
+            audio_dir=request.app.state.audio_dir,
+        )
+        return Response(status_code=204)
+
+    @application.get("/api/wallpaper/photo/{photo_id}")
+    def api_get_wallpaper_photo(
+        photo_id: str,
+        request: Request,
+        x_ghar_key: str | None = Header(default=None),
+        conn: sqlite3.Connection = Depends(_get_db),
+    ) -> FileResponse:
+        auth = families.authenticate(conn, x_ghar_key, request.app.state.now_ms())
+        stored_id = families.get_wallpaper_photo_id(
+            conn,
+            family_id=auth.family_id,
+            photo_id=photo_id,
+        )
+        photo_path = request.app.state.audio_dir / stored_id
+        if not photo_path.is_file():
+            raise ApiError(404, "not_found", "Photo file not found.")
+        return FileResponse(
+            path=photo_path,
+            media_type="image/jpeg",
+            headers={"Cache-Control": "private"},
+        )
 
     @application.get("/")
     def page_index(request: Request) -> Response:

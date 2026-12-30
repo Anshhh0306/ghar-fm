@@ -27,6 +27,8 @@ MAX_TITLE_LEN = 60
 MAX_STATIONS_PER_FAMILY = 12
 MAX_MESSAGES_PER_FAMILY = 200
 
+WALLPAPERS = frozenset({"plain", "marigold", "cracker", "wood", "photo"})
+
 
 class RateLimiter:
     def __init__(self, clock_s: Callable[[], float] | None = None) -> None:
@@ -158,3 +160,9 @@ def validate_starts_at_ms(raw: object) -> int:
     if raw < 0:
         raise ApiError(400, "invalid_input", "starts_at_ms must not be negative.")
     return raw
+
+
+def validate_wallpaper(value: object) -> str:
+    if not isinstance(value, str) or value not in WALLPAPERS:
+        raise ApiError(400, "invalid_wallpaper", "Unknown wallpaper.")
+    return value

@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS families (
     studio_key_hash TEXT NOT NULL UNIQUE,
     version INTEGER NOT NULL DEFAULT 1,
     demo INTEGER NOT NULL DEFAULT 0 CHECK (demo IN (0, 1)),
+    wallpaper TEXT NOT NULL DEFAULT 'plain',
+    photo_id TEXT,
     created_at_ms INTEGER NOT NULL,
     expires_at_ms INTEGER
 );
@@ -81,6 +83,15 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA busy_timeout = 5000")
         conn.executescript(SCHEMA_SQL)
+        columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(families)").fetchall()
+        }
+        if "wallpaper" not in columns:
+            conn.execute(
+                "ALTER TABLE families ADD COLUMN wallpaper TEXT NOT NULL DEFAULT 'plain'"
+            )
+        if "photo_id" not in columns:
+            conn.execute("ALTER TABLE families ADD COLUMN photo_id TEXT")
     finally:
         conn.close()
 

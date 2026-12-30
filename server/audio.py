@@ -7,7 +7,10 @@ import wave
 from server.errors import ApiError
 
 MAX_AUDIO_BYTES = 4 * 1024 * 1024
+MAX_PHOTO_BYTES = 2 * 1024 * 1024
 _SNIFF_BYTES = 12
+_JPEG_START = b"\xff\xd8\xff"
+_JPEG_END = b"\xff\xd9"
 _IMAGE_FTYP_BRANDS = frozenset({
     b"avif",
     b"avis",
@@ -97,6 +100,56 @@ async def save_audio_stream(
                     "Unsupported audio format.",
                 )
         return content_type, total
+    except BaseException:
+        dest.unlink(missing_ok=True)
+        raise
+
+
+async def save_photo_stream(
+    stream: AsyncIterator[bytes],
+    dest: Path,
+    *,
+    max_bytes: int = MAX_PHOTO_BYTES,
+) -> int:
+    total = 0
+    header = bytearray()
+    tail = b""
+    try:
+        with dest.open("wb") as handle:
+            async for chunk in stream:
+                if not chunk:
+                    continue
+                if total + len(chunk) > max_bytes:
+                    raise ApiError(
+                        413,
+                        "photo_too_large",
+                        "Photo must be at most 2 MB.",
+                    )
+                if len(header) < len(_JPEG_START):
+                    need = len(_JPEG_START) - len(header)
+                    header.extend(chunk[:need])
+                    if (
+                        len(header) == len(_JPEG_START)
+                        and bytes(header) != _JPEG_START
+                    ):
+                        raise ApiError(
+                            415,
+                            "unsupported_media_type",
+                            "Photo must be a JPEG image.",
+                        )
+                if len(chunk) >= len(_JPEG_END):
+                    tail = chunk[-len(_JPEG_END) :]
+                else:
+                    tail = (tail + chunk)[-len(_JPEG_END) :]
+                handle.write(chunk)
+                total += len(chunk)
+        if bytes(header) != _JPEG_START or tail != _JPEG_END:
+            raise ApiError(
+                415,
+                "unsupported_media_type",
+                "Photo must be a JPEG image.",
+            )
+        return total
     except BaseException:
         dest.unlink(missing_ok=True)
         raise

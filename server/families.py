@@ -160,10 +160,11 @@ def purge_expired_demos(
     now_ms: int,
 ) -> int:
     message_ids: list[str] = []
+    photo_ids: list[str] = []
     with transaction(conn):
         expired_rows = conn.execute(
             """
-            SELECT id FROM families
+            SELECT id, photo_id FROM families
             WHERE demo = 1 AND expires_at_ms IS NOT NULL AND expires_at_ms <= ?
             """,
             (now_ms,),
@@ -171,6 +172,9 @@ def purge_expired_demos(
         if not expired_rows:
             return 0
         family_ids = [row["id"] for row in expired_rows]
+        photo_ids = [
+            row["photo_id"] for row in expired_rows if row["photo_id"] is not None
+        ]
         placeholders = ",".join("?" for _ in family_ids)
         msg_rows = conn.execute(
             f"SELECT id FROM messages WHERE family_id IN ({placeholders})",
@@ -181,7 +185,7 @@ def purge_expired_demos(
             f"DELETE FROM families WHERE id IN ({placeholders})",
             family_ids,
         )
-    remove_audio_files(audio_dir, message_ids)
+    remove_audio_files(audio_dir, [*message_ids, *photo_ids])
     return len(family_ids)
 
 
@@ -359,7 +363,7 @@ def create_demo_family(
 
 def get_family(conn: sqlite3.Connection, auth: AuthContext) -> dict[str, Any]:
     fam = conn.execute(
-        "SELECT name, version, demo FROM families WHERE id = ?",
+        "SELECT name, version, demo, wallpaper, photo_id FROM families WHERE id = ?",
         (auth.family_id,),
     ).fetchone()
     if fam is None:
@@ -467,6 +471,8 @@ def get_family(conn: sqlite3.Connection, auth: AuthContext) -> dict[str, Any]:
         "demo": bool(fam["demo"]),
         "stations": stations,
         "replies": replies,
+        "wallpaper": fam["wallpaper"],
+        "photo": fam["photo_id"],
         "broadcast": broadcast,
     }
 
@@ -788,3 +794,103 @@ def delete_broadcast(conn: sqlite3.Connection, *, family_id: str) -> None:
                 "UPDATE families SET version = version + 1 WHERE id = ?",
                 (family_id,),
             )
+
+
+def set_wallpaper(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    wallpaper: str,
+) -> dict[str, Any]:
+    with transaction(conn):
+        row = conn.execute(
+            "SELECT photo_id FROM families WHERE id = ?",
+            (family_id,),
+        ).fetchone()
+        if row is None:
+            raise ApiError(401, "unauthorized", "Invalid access key.")
+        photo_id = row["photo_id"]
+        if wallpaper == "photo" and photo_id is None:
+            raise ApiError(
+                409,
+                "no_photo",
+                "Upload a family photo before choosing the photo wallpaper.",
+            )
+        conn.execute(
+            "UPDATE families SET wallpaper = ?, version = version + 1 WHERE id = ?",
+            (wallpaper, family_id),
+        )
+    return {"wallpaper": wallpaper, "photo": photo_id}
+
+
+def set_wallpaper_photo(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    photo_id: str,
+    audio_dir: Path,
+) -> dict[str, Any]:
+    old_photo_id: str | None = None
+    with transaction(conn):
+        row = conn.execute(
+            "SELECT photo_id FROM families WHERE id = ?",
+            (family_id,),
+        ).fetchone()
+        if row is None:
+            raise ApiError(401, "unauthorized", "Invalid access key.")
+        old_photo_id = row["photo_id"]
+        conn.execute(
+            """
+            UPDATE families
+            SET wallpaper = 'photo', photo_id = ?, version = version + 1
+            WHERE id = ?
+            """,
+            (photo_id, family_id),
+        )
+    if old_photo_id is not None and old_photo_id != photo_id:
+        remove_audio_files(audio_dir, [old_photo_id])
+    return {"wallpaper": "photo", "photo": photo_id}
+
+
+def delete_wallpaper_photo(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    audio_dir: Path,
+) -> None:
+    old_photo_id: str | None = None
+    with transaction(conn):
+        row = conn.execute(
+            "SELECT wallpaper, photo_id FROM families WHERE id = ?",
+            (family_id,),
+        ).fetchone()
+        if row is None:
+            raise ApiError(401, "unauthorized", "Invalid access key.")
+        old_photo_id = row["photo_id"]
+        new_wallpaper = "plain" if row["wallpaper"] == "photo" else row["wallpaper"]
+        if old_photo_id is not None or new_wallpaper != row["wallpaper"]:
+            conn.execute(
+                """
+                UPDATE families
+                SET wallpaper = ?, photo_id = NULL, version = version + 1
+                WHERE id = ?
+                """,
+                (new_wallpaper, family_id),
+            )
+    if old_photo_id is not None:
+        remove_audio_files(audio_dir, [old_photo_id])
+
+
+def get_wallpaper_photo_id(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    photo_id: str,
+) -> str:
+    row = conn.execute(
+        "SELECT photo_id FROM families WHERE id = ? AND photo_id = ?",
+        (family_id, photo_id),
+    ).fetchone()
+    if row is None or row["photo_id"] is None:
+        raise ApiError(404, "not_found", "Photo not found.")
+    return row["photo_id"]
