@@ -28,6 +28,7 @@
         <button id="addVoice" class="accent" data-t="addVoice"></button>
         <button id="hear"><span data-t="hear"></span><span data-t="hearNow"></span></button>
         <button id="phone" data-t="phone" aria-haspopup="dialog"></button>
+        <button id="replies" aria-haspopup="dialog"></button>
         <button id="copy" data-t="copyLink"></button>
         <a class="key" id="demoStudio" data-t="studio"></a>
         <p id="dialFull" data-t="dialFull" role="status" hidden></p>
@@ -60,6 +61,31 @@
       <button type="submit" class="accent" data-t="putMeOn"></button>
       <button type="button" id="again" data-t="recordAgain"></button>
     </form>
+  </dialog>
+  <dialog id="speakerDialog" aria-labelledby="speakerTitle">
+    <form>
+      <h2 id="speakerTitle" data-t="whoSpeaks" tabindex="-1" autofocus></h2>
+      <div id="elders">
+        <button type="button" data-t="dadi"></button>
+        <button type="button" data-t="dada"></button>
+        <button type="button" data-t="nani"></button>
+        <button type="button" data-t="nana"></button>
+      </div>
+      <label><span data-t="orName"></span>
+        <input name="name" required maxlength="40" pattern=".*\S.*" autocomplete="name">
+      </label>
+      <button type="submit" class="accent"></button>
+      <button type="button" class="close"></button>
+    </form>
+  </dialog>
+  <dialog id="repliesDialog" aria-labelledby="repliesTitle">
+    <div class="dialogHead">
+      <h2 id="repliesTitle" data-t="replies"></h2>
+      <button type="button" class="close" data-t="close"></button>
+    </div>
+    <p role="alert"></p>
+    <div id="replyList"></div>
+    <div id="speaker" hidden><span></span> <button id="changeSpeaker" data-t="change"></button></div>
   </dialog>
   <dialog id="phoneDialog" aria-labelledby="scanTitle">
     <div class="dialogHead">

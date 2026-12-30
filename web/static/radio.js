@@ -9,6 +9,7 @@ import { record } from "./recorder.js";
 import { drawCode, voiceDialog } from "./demo.js";
 import { bindKnob, neighbour, volumeStep } from "./controls.js";
 import { photoLoader, wallpaperName } from "./wallpaper.js";
+import { replyBox, speaker } from "./replies.js";
 import { broadcastPhase, clockOffset, nearestStation, signalStrength, snap } from "./tuner.js";
 
 const view = createRadio();
@@ -59,7 +60,11 @@ const voice = voiceDialog({
   }
 });
 
+const me = speaker();
+const replies = replyBox(history, me, playing => engine?.volume(playing ? 0 : level));
+
 function hint(title) {
+  if (state === "sent") return me.name ? t("sentAs", { name: me.name }) : "";
   if (state === "recording") return t("speaking");
   const audioIssue = ["badAudio", "connection", "loading"].includes(status) ? status
     : station && !station.messages.length && !live ? "empty" : "";
@@ -108,6 +113,7 @@ function render() {
   demoNote.hidden = !family?.demo;
   // Keep the cabinet in place when the demo controls disappear at zero.
   demoActions.classList.toggle("airing", airing && !voice.active);
+  replies.render(family?.replies);
   if (family) {
     const full = stations().length >= 12;
     dialFull.hidden = !full;
@@ -192,6 +198,7 @@ function updateBroadcast(show, { countdown: count, moment, cue, closing: greetin
   live = warm && airing;
   closing = warm && greeting;
   if (wasBroadcasting !== (airing || closing)) {
+    replies.close();
     voice.broadcast(airing || closing);
     if (voice.active) engine.volume(airing || closing ? level : 0);
   }
@@ -309,7 +316,8 @@ function recordFailed(message) {
 
 async function beginRecording(forDial = false) {
   if (forDial && !family) return;
-  const to = station?.id ?? "";
+  const heard = station?.messages.find(m => m.id === player.sounding) ?? station?.messages[0];
+  const reply = { to: station?.id ?? "", about: heard?.id ?? "" };
   adding = forDial;
   feedback = "";
   state = "loading";
@@ -317,7 +325,7 @@ async function beginRecording(forDial = false) {
   render();
   try {
     stopRecording = await record(clip => {
-      if (!forDial) { draft = { ...clip, to }; send(); return; }
+      if (!forDial) { draft = { ...clip, reply }; if (me.name) send(); else me.ask(send, true); return; }
       adding = false;
       state = "";
       if (!family) { engine.volume(level); render(); return; }
@@ -348,7 +356,9 @@ async function send() {
   feedback = "";
   render();
   try {
-    await sendClip("replies", draft);
+    draft.reply.by = me.name;
+    const { value } = await sendClip("replies", draft);
+    history.remember(value.id);
   } catch (e) {
     if (["connection", "wait", "full"].includes(e.message)) {
       state = "retry";

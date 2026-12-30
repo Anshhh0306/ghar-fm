@@ -127,7 +127,7 @@ body { --width: 490px; --gap: clamp(12px, 100svh - 778px, 66px) }
 }
 #demoActions.airing:not(:focus-within) { visibility: hidden }
 #demoActions > * { padding: 6px; overflow-wrap: anywhere }
-#copy:has(+ [hidden]) { grid-column: 1/-1 }
+#demoStudio { grid-column: 1/-1 }
 #demoActions p, #demo {
   grid-column: 1/-1;
   width: fit-content;
@@ -161,8 +161,8 @@ dialog button { padding: 6px 12px; overflow-wrap: anywhere }
 .dialogHead { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .dialogHead h2 { font-size: 32px; text-align: left }
 .close { flex: none }
-#voiceForm, #phoneDialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px }
-#voiceForm input {
+#voiceForm, #speakerDialog form, #phoneDialog[open], #repliesDialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px }
+#voiceForm input, #speakerDialog input {
   display: block;
   width: 100%;
   min-height: 54px;
@@ -174,7 +174,14 @@ dialog button { padding: 6px 12px; overflow-wrap: anywhere }
 }
 #relations { display: flex; flex-wrap: wrap; gap: 14px 8px; margin: 6px 0 14px }
 #relations button { flex: 1 0 auto; padding-inline: 9px; max-width: 100% }
-#voiceForm [role=alert]:empty { display: none }
+dialog [role=alert]:empty { display: none }
+#elders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px }
+#elders button { min-height: 72px; font-size: 27px; font-weight: 800 }
+.message { display: flex; align-items: center; gap: 14px; border-top: 2px solid var(--edge); padding-block: 14px 18px }
+.message button { flex: none; min-width: 84px }
+.message p { white-space: pre-line; overflow-wrap: anywhere }
+.message p::first-line { font-weight: 800; font-size: 1.15em }
+#speaker { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 #again, #preview { justify-self: center; min-width: 50% }
 #phoneDialog { text-align: center }
 #qr { display: block; margin: auto; width: 280px; height: 280px; background: white; fill: black; shape-rendering: crispEdges }
@@ -184,8 +191,9 @@ dialog button { padding: 6px 12px; overflow-wrap: anywhere }
 }
 @keyframes slideUp { from { transform: translateY(100%) } }
 @media (min-width: 800px) {
-  #demoActions { grid-template-columns: 1.1fr 1.6fr 1.6fr .7fr }
-  #demoActions:has(#demoStudio[hidden]) { grid-template-columns: 1fr 1.4fr 1.4fr }
+  #demoActions { grid-template-columns: 1.1fr 1.5fr 1.5fr .9fr .7fr }
+  #demoStudio { grid-column: auto }
+  #demoActions:has(#demoStudio[hidden]) { grid-template-columns: 1fr 1.4fr 1.4fr .8fr }
   #phone { display: inline-flex }
   #hear [data-t="hearNow"] { display: block }
   #copy, #hear [data-t="hear"] { display: none }

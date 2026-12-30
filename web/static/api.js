@@ -31,7 +31,7 @@ function reason(status, path) {
   return status >= 500 ? "connection" : "invalid";
 }
 
-export async function request(path, method = "GET", data, { etag, audio, photo, timeout = 15000, secret = key() } = {}) {
+export async function request(path, method = "GET", data, { etag, by, audio, photo, timeout = 15000, secret = key() } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   const headers = {};
@@ -43,6 +43,7 @@ export async function request(path, method = "GET", data, { etag, audio, photo, 
     headers["X-Ghar-Key"] = secret;
   }
   if (etag) headers["If-None-Match"] = etag;
+  if (by) headers["X-Ghar-By"] = encodeURIComponent(by);
   let body = data;
   if (data && !(data instanceof Blob)) {
     headers["Content-Type"] = "application/json";
@@ -68,7 +69,8 @@ export const audioBytes = async id => (await request("audio/" + pathId(id), "GET
   { audio: true, timeout: 45000 })).value;
 
 export function sendClip(path, clip, secret) {
-  return request(path + "?duration_ms=" + clip.duration + (clip.to === undefined ? "" : "&to=" + pathId(clip.to)), "POST", clip.blob, { timeout: 90000, secret });
+  const { by, ...about } = clip.reply ?? {};
+  return request(path + "?" + new URLSearchParams({ duration_ms: clip.duration, ...about }), "POST", clip.blob, { by, timeout: 90000, secret });
 }
 
 export function watchFamily(role, receive, error, now = Date.now) {

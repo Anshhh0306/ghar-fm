@@ -32,7 +32,7 @@ test("demo voice waits for submit, uses Studio for both writes and radio for the
   const job = publication(clip, "studio");
   assert.equal(calls.length, 0);
   assert.deepEqual(await job.submit(details), { family, id: "new" });
-  await sendClip("replies", { ...clip, to: "a&b" });
+  await sendClip("replies", { ...clip, reply: { to: "a&b", by: "दादी" } });
   assert.deepEqual(calls, [
     ["POST", "/api/stations", "studio", JSON.stringify(details)],
     ["POST", "/api/stations/new/messages?duration_ms=1600", "studio", clip.blob],

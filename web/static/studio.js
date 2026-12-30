@@ -1,7 +1,8 @@
-import { key, link, pathId, recall, remember, audioBytes, request, sendClip, watchFamily } from "./api.js";
+import { key, link, pathId, recall, remember, request, sendClip, watchFamily } from "./api.js";
 import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
 import { broadcastTitle, local, t, translate } from "./i18n.js";
+import { clipPlayer, formatDate, showMessages } from "./messages.js";
 
 const $ = selector => document.querySelector(selector);
 const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFields"), async () => {
@@ -10,12 +11,8 @@ const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFie
 }));
 const cards = new Map();
 let family, refresh, opened, issue = "", note = "", noteTimer;
-let context, playback, active, endRecording;
-const formatDate = time => {
-  const hindi = document.documentElement.lang === "hi";
-  return new Date(time).toLocaleString(hindi ? "hi-IN" : "en-IN",
-    { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", dayPeriod: hindi ? "short" : undefined });
-};
+let active, endRecording;
+const clips = clipPlayer(tell);
 
 function notice() {
   const message = issue || note;
@@ -69,36 +66,14 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 }
 
 function stopAudio() {
-  if (playback) {
-    playback.source?.stop();
-    playback.button.textContent = t("play");
-    playback = null;
-  }
+  clips.stop();
   for (const audio of document.querySelectorAll("audio")) audio.pause();
 }
 
-async function play(button, id) {
-  const same = playback?.id === id;
-  stopAudio();
-  if (same || active) return;
-  const current = playback = { id, button };
-  button.textContent = t("loading");
-  try {
-    context ??= new AudioContext();
-    await context.resume();
-    const buffer = await context.decodeAudioData(await audioBytes(id));
-    if (playback !== current) return;
-    const source = current.source = context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(context.destination);
-    source.onended = () => { if (playback === current) stopAudio(); };
-    source.start();
-    button.textContent = t("stop");
-  } catch (e) {
-    if (playback !== current) return;
-    stopAudio();
-    tell(e.message === "connection" ? "connection" : "badAudio");
-  }
+function play(button, id) {
+  if (active) return;
+  for (const audio of document.querySelectorAll("audio")) audio.pause();
+  clips.play(button, id);
 }
 
 function remove(button, path, question, inShow) {
@@ -111,35 +86,8 @@ function remove(button, path, question, inShow) {
 }
 
 function messages(box, items, empty) {
-  const old = new Map(Array.from(box.querySelectorAll(".message"), el => [el.dataset.id, el]));
-  if (items.length && !old.size) box.replaceChildren();
-  if (!items.length) box.textContent = t(empty);
-  items.forEach((item, index) => {
-    const id = item.id;
-    let row = old.get(id);
-    if (!row) {
-      row = document.createElement("div");
-      row.className = "message";
-      row.dataset.id = id;
-      row.innerHTML = '<button></button><p></p><button class="remove"></button>';
-      box.insertBefore(row, box.children[index] || null);
-    }
-    old.delete(id);
-    const [listen, del] = row.querySelectorAll("button");
-    const stamp = formatDate(item.created_at_ms);
-    const seconds = Math.round(item.duration_ms / 1000);
-    const to = item.to ? t("to", { name: item.to }) + "\n" : item.to === "" ? t("toAll") + "\n" : "";
-    row.querySelector("p").textContent = to + stamp + " · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-    listen.textContent = t(playback?.id === id ? playback.source ? "stop" : "loading" : "play");
-    listen.onclick = () => play(listen, id);
-    del.textContent = t("delete");
-    del.onclick = () => remove(del, "messages/" + pathId(id), t("sure"),
-      family.broadcast?.items.some(i => i.message_id === id));
-  });
-  for (const row of old.values()) {
-    if (row.dataset.id === playback?.id) stopAudio();
-    row.remove();
-  }
+  showMessages(box, items, empty, clips, play, (button, id) => remove(button, "messages/" + pathId(id), t("sure"),
+    family.broadcast?.items.some(i => i.message_id === id)));
 }
 
 function controls() {
@@ -172,11 +120,7 @@ function preview(card, clip) {
   audio.onerror = () => { if (audio.hasAttribute("src")) tell("badAudio"); };
   audio.onplay = () => {
     if (active) { audio.pause(); return; }
-    if (playback) {
-      playback.source?.stop();
-      playback.button.textContent = t("play");
-      playback = null;
-    }
+    clips.stop();
     for (const other of document.querySelectorAll("audio")) if (other !== audio) other.pause();
   };
   card.querySelector(".preview").hidden = false;
@@ -268,7 +212,7 @@ function render() {
   for (const [id, card] of cards) {
     if (family.stations.some(s => s.id === id)) continue;
     if (active === id) endRecording?.();
-    if (card.contains(playback?.button || null)) stopAudio();
+    if (card.contains(clips.button || null)) stopAudio();
     card.querySelector(".discard").onclick?.();
     card.remove();
     cards.delete(id);

@@ -117,6 +117,24 @@ const copy = {
   publish: ["Put on air", "सुनने के लिए भेजिए"],
   published: ["Your message is on the radio.", "आपका संदेश रेडियो पर आ गया है।"],
   replies: ["Replies", "जवाब"],
+  by: ["From {by}", "{by} का जवाब"],
+  byTo: ["{by} to {to}", "{by} ने {to} से कहा"],
+  byToAll: ["{by} to everyone", "{by} ने सबसे कहा"],
+  about: ["Reply to the message from {when}", "{when} के संदेश का जवाब"],
+  oneNewReply: ["1 new reply", "1 नया जवाब"],
+  newReplies: ["{count} new replies", "{count} नए जवाब"],
+  whoSpeaks: ["Who is speaking?", "कौन बोल रहा है?"],
+  dadi: ["Dadi", "दादी"],
+  dada: ["Dada", "दादा"],
+  nani: ["Nani", "नानी"],
+  nana: ["Nana", "नाना"],
+  orName: ["Or type a name", "या नाम लिखिए"],
+  sendReply: ["Send reply", "जवाब भेजिए"],
+  noName: ["Send without a name", "बिना नाम के भेजिए"],
+  save: ["Save", "सेव कीजिए"],
+  change: ["Change", "बदलिए"],
+  replyAs: ["You reply as {name}", "आपका नाम: {name}"],
+  sentAs: ["Sent as {name}", "{name} के नाम से भेजा"],
   to: ["To {name}", "{name} के लिए"],
   toAll: ["To everyone", "सबके लिए"],
   replaceShow: ["This replaces “{title}”, which you planned for later. Go ahead?", "इससे आपका तय किया हुआ “{title}” बदल जाएगा। शुरू करें?"],
@@ -144,7 +162,7 @@ let lang = saved() === "hi" ? "hi" : "en";
 
 // The demo family and the relation buttons. Names a family types itself stay as they typed them.
 const words = [
-  copy.son, copy.daughter, copy.grandchild, copy.friend,
+  copy.dadi, copy.dada, copy.nani, copy.nana, copy.son, copy.daughter, copy.grandchild, copy.friend,
   ["Sharma", "शर्मा"], ["Meera", "मीरा"], ["Rajesh", "राजेश"], ["Aarav", "आरव"], ["Sunita", "सुनीता"], ["Kabir", "कबीर"],
   ["Grandson", "पोता"], ["Granddaughter", "पोती"],
   ["Bengaluru", "बेंगलुरु"], ["Dubai", "दुबई"], ["Pune", "पुणे"], ["Jaipur", "जयपुर"], ["Toronto", "टोरंटो"]
