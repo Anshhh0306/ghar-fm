@@ -38,7 +38,7 @@ fastest answer, and works out the difference. It then calculates which clip shou
 A late radio joins in the middle, like real radio.
 
 We tested three radios in one browser: a normal one, one with its clock 7 seconds wrong, and one that joined late with
-its clock 4 seconds wrong. **All scheduled their clips within 2 ms of the intended time.** Separate devices will differ
+its clock 4 seconds wrong. **All scheduled their clips within 3 ms of the intended time.** Separate devices will differ
 more, because of the network and speaker delay (Bluetooth especially).
 
 ## What is inside
@@ -47,7 +47,7 @@ more, because of the network and speaker delay (Bluetooth especially).
 |---|---|
 | `web/` | Plain HTML, CSS and JavaScript with no build step. The static, whistle and warm voice are made live with Web Audio. |
 | `server/` | FastAPI and SQLite. Audio is stored as files. |
-| `tests/`, `web/tests/` | 36 server tests and 16 browser logic tests. |
+| `tests/`, `web/tests/` | 37 server tests and 16 browser logic tests. |
 
 No AI runs in the app, so there is no quota to run out. English and Hindi throughout. Works with a keyboard and
 respects reduced motion. Privacy details are in [SECURITY.md](SECURITY.md).
@@ -71,6 +71,7 @@ Open http://localhost:8000. Tests: `python -m pytest` and `node --test web/tests
 ## How it was made
 
 Built during hackmas, 30 to 31 December 2026. AI tools wrote much of the code: OpenAI Codex (the web pages),
-Google Antigravity (the server) and Claude (specification, review, testing and fixes). The demo family is fictional.
+Google Antigravity (the server) and Claude (specification, review, testing and fixes). The demo family is
+fictional, and its voices are AI-generated. Real families record their own.
 
 Fonts: Rozha One and Mukta, under the SIL Open Font License. Code: [MIT](LICENSE).

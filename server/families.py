@@ -209,10 +209,11 @@ def _load_seed_entries(seed_dir: Path) -> list[dict[str, Any]]:
 
     seed_root = seed_dir.resolve()
     prepared: list[dict[str, Any]] = []
-    for item in raw_manifest[:MAX_STATIONS_PER_FAMILY]:
+    for item in raw_manifest:
         if not isinstance(item, dict):
             raise ApiError(503, "demo_unavailable", "Demo seed entry is invalid.")
-        name = validate_name(item.get("name"))
+        is_reply = item.get("reply") is True
+        name = "" if is_reply else validate_name(item.get("name"))
         relation = validate_relation(item.get("relation", ""))
         rel_file = item.get("file")
         if not isinstance(rel_file, str) or not rel_file:
@@ -247,8 +248,10 @@ def _load_seed_entries(seed_dir: Path) -> list[dict[str, Any]]:
 
         prepared.append(
             {
+                "reply": is_reply,
                 "name": name,
                 "relation": relation,
+                "freq_tenths": item.get("freq_tenths"),
                 "src_path": src_path,
                 "content_type": content_type,
                 "size_bytes": size_bytes,
@@ -278,10 +281,12 @@ def create_demo_family(
         staged: list[dict[str, Any]] = []
         existing_freqs: list[int] = []
         for entry in entries:
-            station_id = generate_id()
+            station_id = None if entry["reply"] else generate_id()
             message_id = generate_id()
-            freq_tenths = allocate_frequency_tenths(family_id, existing_freqs)
-            existing_freqs.append(freq_tenths)
+            freq_tenths = entry["freq_tenths"]
+            if station_id:
+                freq_tenths = freq_tenths or allocate_frequency_tenths(family_id, existing_freqs)
+                existing_freqs.append(freq_tenths)
             shutil.copyfile(entry["src_path"], audio_dir / message_id)
             written_ids.append(message_id)
             staged.append(
@@ -311,21 +316,22 @@ def create_demo_family(
                 ),
             )
             for item in staged:
-                conn.execute(
-                    """
-                    INSERT INTO stations (
-                        id, family_id, name, relation, freq_tenths, created_at_ms
-                    ) VALUES (?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        item["station_id"],
-                        family_id,
-                        item["name"],
-                        item["relation"],
-                        item["freq_tenths"],
-                        now_ms,
-                    ),
-                )
+                if item["station_id"]:
+                    conn.execute(
+                        """
+                        INSERT INTO stations (
+                            id, family_id, name, relation, freq_tenths, created_at_ms
+                        ) VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            item["station_id"],
+                            family_id,
+                            item["name"],
+                            item["relation"],
+                            item["freq_tenths"],
+                            now_ms,
+                        ),
+                    )
                 conn.execute(
                     """
                     INSERT INTO messages (

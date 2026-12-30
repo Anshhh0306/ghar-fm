@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from server.app import create_app
-from server.seed.make_placeholder import generate_seed
+from tests.placeholder_seed import generate_seed
 
 WEBM_BYTES = b"\x1a\x45\xdf\xa3" + b"\x00" * 64
 OGG_BYTES = b"OggS" + b"\x00" * 64

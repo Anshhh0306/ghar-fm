@@ -6,9 +6,9 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
+from server.app import create_app
 from server.audio import sniff_audio, wav_duration_ms
 from server.families import DEMO_TTL_MS
-from server.seed.make_placeholder import generate_seed
 from tests.conftest import (
     auth_headers,
     create_family,
@@ -16,6 +16,7 @@ from tests.conftest import (
     upload_message,
     upload_reply,
 )
+from tests.placeholder_seed import generate_seed
 
 
 def test_broadcast_playlist_ordering_gaps_freeze_and_removal(app_ctx) -> None:
@@ -283,3 +284,26 @@ def test_demo_creation_and_24h_expiry_cleanup(app_ctx) -> None:
             ).status_code
             == 200
         )
+
+
+def test_shipped_demo_family_opens_on_aarav_and_ends_with_kabir(tmp_path: Path) -> None:
+    application = create_app(data_dir=tmp_path / "data")
+    with TestClient(application) as client:
+        keys = client.post("/api/demo").json()
+        radio = client.get("/api/family", headers=auth_headers(keys["radio_key"])).json()
+        studio = client.get("/api/family", headers=auth_headers(keys["studio_key"])).json()
+        show = client.put(
+            "/api/broadcast",
+            headers=auth_headers(keys["studio_key"]),
+            json={"title": "New Year", "starts_at_ms": 1},
+        ).json()
+        reply = client.get(
+            f"/api/audio/{studio['replies'][0]['id']}",
+            headers=auth_headers(keys["studio_key"]),
+        )
+    names = [s["name"] for s in radio["stations"]]
+    assert names == ["Meera", "Rajesh", "Aarav", "Sunita", "Kabir"]
+    assert min(radio["stations"], key=lambda s: abs(s["freq"] - 98))["name"] == "Aarav"
+    assert len(show["items"]) == 5
+    assert len(studio["replies"]) == 1 and radio["replies"] == []
+    assert reply.headers["content-type"] == "audio/wav"

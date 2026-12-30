@@ -119,7 +119,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
   the radio link. Say plainly that anyone with a link can use it.
 - Add a station (name, relation). Record or pick a file for it, preview, then "Put on air".
 - Shows each station's messages with delete, the grandparent's replies with a play button, and a form to
-  schedule the broadcast (default: 31 December, 23:59:00 local time).
+  schedule the broadcast (default: 1 January, 00:00:00 local time, so the last minute counts down to midnight).
 
 ## Landing
 

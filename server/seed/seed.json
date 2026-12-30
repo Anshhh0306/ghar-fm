@@ -1,27 +1,8 @@
 [
-  {
-    "name": "Aarav",
-    "relation": "Grandson, Pune",
-    "file": "aarav.wav"
-  },
-  {
-    "name": "Meera",
-    "relation": "Granddaughter, Bengaluru",
-    "file": "meera.wav"
-  },
-  {
-    "name": "Rajesh",
-    "relation": "Son, Dubai",
-    "file": "rajesh.wav"
-  },
-  {
-    "name": "Sunita",
-    "relation": "Daughter, Jaipur",
-    "file": "sunita.wav"
-  },
-  {
-    "name": "Kabir",
-    "relation": "Grandson, Toronto",
-    "file": "kabir.wav"
-  }
+  {"name": "Meera", "relation": "Granddaughter, Bengaluru", "file": "meera.wav", "freq_tenths": 896},
+  {"name": "Rajesh", "relation": "Son, Dubai", "file": "rajesh.wav", "freq_tenths": 932},
+  {"name": "Aarav", "relation": "Grandson, Pune", "file": "aarav.wav", "freq_tenths": 974},
+  {"name": "Sunita", "relation": "Daughter, Jaipur", "file": "sunita.wav", "freq_tenths": 1012},
+  {"name": "Kabir", "relation": "Grandson, Toronto", "file": "kabir.wav", "freq_tenths": 1056},
+  {"reply": true, "file": "dadi.wav"}
 ]

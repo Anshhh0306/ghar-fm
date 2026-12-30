@@ -310,9 +310,7 @@ form("#stationForm", async ({ name, relation }, el) => {
   el.reset();
   refresh();
 });
-const date = new Date(new Date().getFullYear(), 11, 31, 23, 59);
-if (date.getTime() <= Date.now()) date.setFullYear(date.getFullYear() + 1);
-$("#plan input[name=date]").value = date.getFullYear() + "-12-31T23:59:00";
+$("#plan input[name=date]").value = new Date().getFullYear() + 1 + "-01-01T00:00:00";
 $("#plan input[name=title]").oninput = event => { event.target.dataset.edited = "true"; };
 form("#plan", async ({ title, date }) => {
   await request("broadcast", "PUT", { title: title.trim(), starts_at_ms: new Date(date).getTime() });
