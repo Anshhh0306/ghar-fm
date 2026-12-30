@@ -76,8 +76,8 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
     audio_dir.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, timeout=5.0, isolation_level=None)
     try:
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA synchronous = NORMAL")
+        # WAL needs shared memory, which network drives such as Azure's /home do not provide.
+        conn.execute("PRAGMA journal_mode = DELETE")
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA busy_timeout = 5000")
         conn.executescript(SCHEMA_SQL)
