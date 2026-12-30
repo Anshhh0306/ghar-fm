@@ -73,7 +73,8 @@ A valid key with the wrong role is 403. Something belonging to another family is
 ```
 
 - `version` rises on every change to that family. `GET /api/family` sends it as an `ETag` and honours
-  `If-None-Match` with 304. Pages poll every 3 s; that is the whole "live" mechanism.
+  `If-None-Match` with 304. Pages poll every 2 s; that is the whole "live" mechanism.
+  Radios poll on even seconds of the server clock, so a change such as a new wallpaper reaches all of them together.
 - Messages are newest first. `freq` is assigned by the server: 88.0-108.0 MHz, one decimal, at least
   1.2 MHz between stations. At most 12 stations per family.
 - Broadcast items: the newest message of each station in frequency order, 1200 ms of gap between them,

@@ -54,7 +54,7 @@ export function sendClip(path, clip, secret) {
   return request(path + "?duration_ms=" + clip.duration, "POST", clip.blob, { timeout: 90000, secret });
 }
 
-export function watchFamily(role, receive, error) {
+export function watchFamily(role, receive, error, now = Date.now) {
   let etag, running = false, pending = false;
   const original = key();
   async function poll(force = false) {
@@ -77,7 +77,9 @@ export function watchFamily(role, receive, error) {
       if (pending) { pending = false; poll(); }
     }
   }
-  setInterval(poll, 3000);
+  // Radios pass the server clock, so they all check, and change, at the same moment.
+  const next = () => setTimeout(() => { poll(); next(); }, 2000 - now() % 2000);
+  next();
   window.addEventListener("online", () => poll(true));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(true); });
   poll();

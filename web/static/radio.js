@@ -513,7 +513,7 @@ if (key()) {
       view.stations([]);
     }
     render();
-  });
+  }, now);
   measure();
   setInterval(measure, 120000);
   setInterval(tick, 100);
