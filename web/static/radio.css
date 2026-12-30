@@ -7,7 +7,17 @@ body {
   isolation: isolate;
   background: radial-gradient(ellipse at 50% 58%, #573221 0%, #271913 46%, var(--room) 73%, #0d0a09);
 }
-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px 0 26px }
+main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0 18px; overflow: clip }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: #050200;
+  opacity: 0;
+  transition: opacity 1.4s;
+  pointer-events: none;
+}
+.countdown::before { opacity: .38 }
 #set {
   --pulse: 0;
   width: var(--width);
@@ -47,7 +57,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
   display: grid;
   aspect-ratio: 1.9;
   padding: var(--edge);
-  grid-template-columns: 33% 1fr;
+  grid-template-columns: 33% minmax(0, 1fr);
   grid-template-rows: 45% 24% 31%;
   column-gap: 3.8%;
   border-radius: 5cqw;
@@ -91,8 +101,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
     repeating-linear-gradient(90deg, #2e160957 0 1px, transparent 1px 3px, #f8d39744 4px 5px),
     radial-gradient(ellipse at 95% 12%, #ffdf9c, var(--cloth) 36%, #a0794e 74%, #734d30);
   box-shadow: inset 0 .5cqw 1.8cqw .5cqw #1c0f05db;
-  filter: brightness(calc(.82 + var(--pulse) * .13));
 }
+.cloth::after { content: ""; position: absolute; inset: 0; background: black; opacity: calc(.18 - var(--pulse) * .13) }
 .crest, .crest::before, .crest::after, .slats { position: absolute; left: 50%; transform: translateX(-50%) }
 .crest {
   top: 34%;
@@ -151,12 +161,18 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
   position: absolute;
   inset: 0 26% 0 6%;
   color: #ffe49a;
-  text-shadow: 0 0 6px #ff9d27, 0 1px 1px #370f00;
+  text-shadow: 0 1px 2px #250900, 0 0 3px #250900;
   font-variant-numeric: tabular-nums;
+}
+.scale::before {
+  content: "";
+  position: absolute;
+  inset: 0 -10%;
+  background: linear-gradient(90deg, transparent, #24090080 9% 91%, transparent);
 }
 .ticks {
   position: absolute;
-  inset: 15% 0 52%;
+  inset: 10% 0 56%;
   border-bottom: 2px solid;
 }
 .ticks i {
@@ -179,34 +195,58 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 .ticks i:nth-child(5n+1) { height: 28% }
 .ticks i:nth-child(10n+1) { height: 100% }
 .ticks i:nth-child(10n+1)::after { height: 46%; width: 2px }
-.names { position: absolute; inset: 49% 0 6%; z-index: 1; text-shadow: 0 1px 2px #310f00, 0 0 3px #3c1601, 0 0 6px #ff9d27 }
+.names { position: absolute; inset: 46% -4% 6%; color: #ffda92 }
 .names span {
   position: absolute;
-  left: var(--x);
-  top: calc(var(--row) * 31% + 6%);
-  transform: translateX(var(--align));
-  max-width: 24%;
+  width: max-content;
+  top: calc((var(--row) + .5) * 33.333%);
+  transform: translate(var(--align), -50%);
+  display: flex;
+  align-items: center;
+  padding-inline: 2px;
+  font: 400 max(19px,2.32cqw)/1.22 var(--display);
+  white-space: nowrap;
+}
+.names b {
+  font-weight: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
-  font: 400 max(15px,1.72cqw)/1.25 "Rozha One", serif;
-  white-space: nowrap;
+}
+.names .fresh::before {
+  content: "";
+  flex: none;
+  width: .45em;
+  aspect-ratio: 1;
+  margin-right: .2em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, white, #ffda79 42%, #ff8800 70%);
+  box-shadow: 0 0 .35em #ff9914, 0 0 .65em #ff7400;
+}
+.live .names { color: #ffe9b8; text-shadow: 0 1px 2px #210b00, 0 0 7px #ff8b17 }
+.names .tuned {
+  color: white;
+  text-shadow: 0 1px 2px #351000, 0 0 4px #ffd179, 0 0 12px #ff7a00;
 }
 .needle {
   position: absolute;
-  height: 100%;
-  width: 2px;
-  left: var(--position);
-  mask-image: linear-gradient(black 49%, #0007 56% 92%, black);
-  transform: translateX(-50%);
-  background: #fff4be;
-  box-shadow: 0 0 2px 1px #ff8b27, 0 0 9px 3px #ff6100, 3px 0 4px #471200;
+  inset: 0 0 56%;
+  transform: translateX(var(--position));
+}
+.live .needle { transition: transform .85s ease-in-out }
+.needle::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -2px;
+  width: 4px;
+  background: linear-gradient(90deg, #ff5b00, #ffb02e, #ff5b00);
+  box-shadow: 0 0 3px 1px #ff6500, 0 0 12px 4px #ff5100, 3px 0 4px #471200;
 }
 .needle::after {
   content: "";
   position: absolute;
-  left: -8px;
+  left: -9px;
   border: 9px solid transparent;
-  border-top: 18px solid #ffbb51;
+  border-top: 16px solid #ff8322;
 }
 .eye {
   grid-area: 1 / 2;
@@ -217,7 +257,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
   aspect-ratio: 1;
   border-radius: 50%;
   padding: 1.45%;
-  background: conic-gradient(#ffe9a8, #67452c 19%, #1d0c06 29%, #af793f, #ffcb7e, #72451e 70%, #ecc880);
+  background: radial-gradient(circle closest-side, #100c06 87%, transparent 88%),
+    conic-gradient(#ffe9a8, #67452c 19%, #1d0c06 29%, #af793f, #ffcb7e, #72451e 70%, #ecc880);
   box-shadow: 0 0 0 3px #1c0f05, 0 4px 6px 3px #160703b3, 0 0 12px #150701;
 }
 .tube {
@@ -260,8 +301,44 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 }
 .identity h1 { font-size: max(40px, 5.4cqw); line-height: 1.15; margin-block: .08em; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
 .identity h1.long { font-size: 40px }
-.identity p, .program { font-size: max(18px, 2.1cqw); line-height: 1.25; color: #ffe5bc; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
-.program { color: #ffcd7c; font-size: 18px; font-weight: 600 }
+.identity p { font-size: max(18px, 2.1cqw); line-height: 1.25; color: #ffe5bc; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.on-air, :is(.live,.closing,.countdown) .frequency { display: none }
+.live .on-air {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  width: fit-content;
+  font-weight: 600;
+  font-size: max(18px, 2cqw);
+  color: #fff2de;
+  padding: .05em .72em;
+  border-radius: 1em;
+  background: #310d06;
+  box-shadow: inset 0 2px 4px #120603, 0 1px 1px #e79861;
+}
+.on-air::before {
+  content: "";
+  width: .76em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--onair);
+  box-shadow: inset 1px 2px 4px #ffb09b, 0 0 .45em .14em var(--onair);
+}
+.countdown .identity h1 {
+  margin: 0;
+  line-height: 1;
+  font-size: 13cqw;
+  color: var(--lamp);
+  text-shadow: 0 2px 3px #240900, 0 0 .23em #ff83005e;
+}
+.closing .identity h1, .live .identity h1.long {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: max(32px, 4cqw);
+}
+.closing .identity h1 { color: var(--lamp); -webkit-line-clamp: 3 }
 .switches, .controls {
   display: flex;
   position: relative;
@@ -271,7 +348,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 .switches { grid-area: 3 / 1; padding: 3.3cqw 5cqw 0 }
 .controls { grid-area: 2 / 2 / 4; width: 53%; justify-self: end; padding-top: 4cqw }
 #set button {
-  min-height: 0;
+  min-height: 48px;
+  flex: none;
   padding: 0;
   width: max(48px, 5.4cqw);
   aspect-ratio: 1;
@@ -318,7 +396,7 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
   mask: radial-gradient(closest-side, transparent 92%, black 93%), conic-gradient(black 0deg 126deg, transparent 126deg 234deg, black 234deg);
   mask-composite: intersect;
 }
-#volume { --size: 7cqw }
+#volume { --size: max(48px, 7cqw) }
 .rim, .cap, .cap::before {
   position: absolute;
   border-radius: 50%;
@@ -348,24 +426,49 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
 .actions { margin-top: clamp(36px, 6vh, 65px); text-align: center; width: min(92%, 600px); z-index: 1 }
 .actions .primary { min-height: 62px; font-size: 23px; min-width: min(100%, 320px); line-height: 1.2; overflow-wrap: anywhere }
 .radio .primary { max-width: 100% }
+.radio .actions { margin-top: clamp(30px, 4.7vh, 52px); width: min(94%, 920px) }
+#demoActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1.25em; margin-top: 6px }
+#demoActions > * { min-height: 48px; display: inline-flex; align-items: center; font-size: 18px }
+#copy { padding: 0; font-weight: 400; border: 0; text-decoration: underline; text-underline-offset: .18em }
 .radio .primary svg { flex: none }
 .radio .primary span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 #notice { margin-top: 14px; position: relative }
-#set:not(.lit) .dial { filter: brightness(.67) saturate(.72) }
-#set:not(.lit) .tube { filter: brightness(.18) saturate(.35) }
-#set:not(.lit) .cloth { filter: brightness(.64) }
-#set:not(.lit) .cabinet { filter: brightness(.84) }
+#set:not(.lit) .dial::before { opacity: .15 }
+#set:not(.lit) .tube { opacity: .24 }
+#set:not(.lit) .cloth::after { opacity: .42 }
+.cabinet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: #090400;
+  opacity: .25;
+}
+.lit .cabinet::after, .countdown .cabinet::after { opacity: 0; transition: opacity .9s }
+.lit .tube { transition: opacity .35s .55s }
 #set:not(.lit) .frequency::before { box-shadow: 0 0 0 .15em #39160a; background: #9e5633 }
-.lit :is(.dial,.tube,.cabinet) { transition: filter .9s }
-.lit .tube { transition-delay: .65s; transition-duration: .35s }
-.warming .dial { animation: warm .92s ease-out }
-@keyframes warm { 0%, 22% { filter: brightness(.54) } 16% { filter: brightness(.9) } 100% { filter: brightness(1) } }
+.warming .cabinet::after { animation: warm .92s ease-out }
+@keyframes warm { 0%, 22% { opacity: .38 } 16% { opacity: .08 } 100% { opacity: 0 } }
+.almost { animation: invite 2s ease-in-out infinite }
+@keyframes invite { 50% { transform: scale(1.025) } }
+.eye::after, .dial .scale::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.eye::after { inset: 7%; border-radius: 50%; box-shadow: inset 0 0 14px var(--eye), 0 0 28px var(--eye) }
+.dial .scale::after { inset: 0 -38.24% 0 -8.83%; box-shadow: inset 0 0 3cqw .75cqw #ff9c27, inset 0 0 1cqw #ffeaaf }
+.live .scale::after { opacity: .65 }
+.beat :is(.eye,.scale)::after { animation: beat .52s ease-out }
+@keyframes beat { 0%, 100% { opacity: 0 } 18% { opacity: .85 } }
 .fireworks::after, .fireworks .dial::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(circle at 9% 10%, #ffb54485, transparent 36%), radial-gradient(circle at 86% 63%, #ffeac660, transparent 34%);
   animation: flash 2.6s ease-out both;
 }
-.fireworks::after { position: fixed; z-index: -1; inset: -30% }
+.fireworks::after { position: fixed; z-index: -1 }
 @keyframes flash { 0%, 40%, 100% { opacity: 0 } 7%, 52% { opacity: .92 } 22%, 78% { opacity: .32 } }
 .landing { --width: min(80vw, 96vh, 940px) }
 .landing main > h1 { text-align: center; margin: 5vh .6em 0; font-size: clamp(32px,4.7vh,58px); z-index: 1 }
@@ -375,9 +478,15 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
 @media (min-width: 801px) and (max-height: 710px) {
   body, .landing { --width: min(84vw, max(720px, 108vh)) }
   header, main { padding-block: 6px }
-  .actions, .landing main > h1 { margin-top: 28px }
+  .radio .actions, .landing main > h1 { margin-top: 28px }
   .landing .actions { margin-top: 12px }
   #notice { margin-top: 8px }
+}
+@media (min-width: 801px) and (max-width: 1000px), (min-width: 801px) and (max-height: 710px) {
+  .ticks i:nth-child(20n+11) { font-size: 0 }
+  .live .identity p, .countdown .identity p { -webkit-line-clamp: 1 }
+  .live .identity h1.long { -webkit-line-clamp: 1; white-space: nowrap; display: block }
+  .readout { width: 46% }
 }
 @media (max-width: 800px) {
   body, .landing { --width: min(94vw, 465px) }
@@ -392,15 +501,17 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
   }
   .dial { grid-area: 1 / 1; border-radius: 3cqw }
   .scale { inset: 0 7% }
-  .ticks { top: 12% }
+  .dial .scale::after { inset: 0 -8.14% }
+  .ticks { top: 9% }
   .ticks i:nth-child(20n+11) { font-size: 0 }
-  .names span { font-size: max(14px,4.2cqw) }
+  .names span { font-size: clamp(18px, 5.3cqw, 21px) }
   .eye { grid-area: 2 / 1; width: 23%; margin-right: 1%; padding: 2% }
   .readout { grid-area: 2 / 1; width: 74%; padding: 0 }
   .identity h1 { margin: 0; font-size: max(40px, 11cqw) }
-  .frequency, .identity p, .program { font-size: 18px; line-height: 1.2 }
-  .readout:has(.program:not(:empty)) .identity p { -webkit-line-clamp: 1 }
-  .program:not(:empty) { white-space: nowrap; display: block; text-overflow: ellipsis }
+  .frequency, .identity p { font-size: 18px; line-height: 1.2 }
+  .countdown .identity h1 { font-size: clamp(68px, 22cqw, 86px) }
+  .countdown .identity p, .live .identity p { -webkit-line-clamp: 1 }
+  .live .identity h1.long { font-size: 27px }
   .speaker { grid-area: 3 / 1 }
   .slats { display: none }
   .crest { top: 43%; font-size: 8cqw }
@@ -411,9 +522,17 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
   #set .controls button { width: max(50px, 15cqw); margin-bottom: 25px }
   #tuning { --size: max(150px, 39cqw) }
   .wheel span { margin-top: 12px }
-  .actions { margin-top: 30px }
+  .radio .actions { margin-top: 30px }
   .actions .primary { min-height: 56px; font-size: 21px }
   #notice { margin: 11px 8px 0; line-height: 1.2 }
+  #demoActions { margin-top: 2px; column-gap: 16px }
+  #hear { flex-basis: 94%; padding: .2em .5em }
+  .radio:has(#demoActions:not([hidden])) header { padding-block: 5px }
+  .radio:has(#demoActions:not([hidden])) .cabinet { grid-template-rows: 134px 114px 72px 198px }
+  .radio:has(#demoActions:not([hidden])) .volume-wrap span { display: none }
+  .radio:has(#demoActions:not([hidden])) .actions { margin-top: 20px }
+  .radio:has(#demoActions:not([hidden])) .primary { padding-inline: .6em }
+  .radio #notice { font-size: 18px; min-height: 1.15em; line-height: 1.15; margin-top: 8px }
   .landing { --width: min(86vw, 370px) }
   .landing .cabinet { grid-template-rows: 117px 114px 74px 159px }
   .landing .volume-wrap span { display: none }
@@ -425,16 +544,19 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
   .landing .actions { flex-direction: column; margin-top: 15px; gap: 12px; max-width: var(--width) }
   .landing .actions a, .landing .actions .primary { min-height: 48px }
 }
+@media (max-width: 1000px) {
+  .names:has(:nth-child(10)) span { font-size: 18px; padding-inline: 1px }
+}
 @media (max-width: 800px) and (max-height: 775px) {
   .volume-wrap span { display: none }
   header { padding-block: 5px }
-  .actions { margin-top: 24px }
+  .radio .actions { margin-top: 24px }
   .landing .cabinet { grid-template-rows: 100px 100px 64px 130px }
   .landing #tuning { --size: 96px }
   .landing main > h1 { font-size: 25px }
   .landing .actions { gap: 8px; margin-top: 10px }
 }
 @media (prefers-reduced-motion: reduce) {
-  #set *, #set *::after, #set::after { transition: none; animation: none }
-  .fireworks::after { display: none }
+  body::before, #action, #set *, #set *::after, #set::after { transition: none; animation: none }
+  .fireworks::after, .fireworks .dial::after { display: none }
 }

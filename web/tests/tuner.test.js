@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nearestStation, snap, signalStrength, jump, clockOffset, broadcastPosition } from "../static/tuner.js";
+import { nearestStation, snap, signalStrength, jump, clockOffset, broadcastPosition, broadcastPhase } from "../static/tuner.js";
 
 const a = { freq: 91.4 };
 const b = { freq: 100 };
@@ -58,4 +58,27 @@ test("best round trip gives midpoint correction in either direction", () => {
   assert.equal(clockOffset([]), 0);
   assert.equal(clockOffset([{ start: 0, end: 90, now_ms: 0 }, { start: 100, end: 110, now_ms: 120 }]), 15);
   assert.equal(clockOffset([{ start: 200, end: 206, now_ms: 190 }]), -13);
+});
+
+test("the last minute, first cue, gaps and six-second greeting follow server time", () => {
+  const a = { offset_ms: 0, duration_ms: 800 };
+  const b = { offset_ms: 2000, duration_ms: 500 };
+  const show = { starts_at_ms: 70000, ends_at_ms: 72500, items: [a,b] };
+  const at = elapsed => broadcastPhase(show, show.starts_at_ms + elapsed);
+  assert.equal(broadcastPhase(null, 0).closing, false);
+  assert.equal(at(-60001).countdown, 0);
+  assert.equal(at(-60000).countdown, 60);
+  assert.equal(at(-10000).countdown, 10);
+  assert.equal(at(-351).cue, null);
+  assert.equal(at(-350).cue, a);
+  assert.equal(at(-1).countdown, 1);
+  assert.equal(at(0).countdown, 0);
+  assert.equal(at(0).moment.item, a);
+  assert.equal(at(800).moment.item, null);
+  assert.equal(at(800).cue, b);
+  assert.equal(at(2000).moment.item, b);
+  assert.equal(at(2499).closing, false);
+  assert.equal(at(2500).closing, true);
+  assert.equal(at(8499).closing, true);
+  assert.equal(at(8500).closing, false);
 });

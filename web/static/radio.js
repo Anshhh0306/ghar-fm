@@ -1,22 +1,29 @@
 import { key, link, request, sendClip, watchFamily } from "./api.js";
-import { t, translate } from "./i18n.js";
+import { broadcastTitle, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
 import { Player } from "./player.js";
+import { ListeningHistory } from "./history.js";
 import { record } from "./recorder.js";
 import { bindKnob } from "./controls.js";
-import { broadcastPosition, clockOffset, jump, nearestStation, signalStrength, snap } from "./tuner.js";
+import { broadcastPhase, clockOffset, jump, nearestStation, signalStrength, snap } from "./tuner.js";
 
 const view = createRadio();
 const { root, find } = view;
 const action = document.querySelector("#action");
 const notice = document.querySelector("#notice");
+const demoActions = document.querySelector("#demoActions");
+const hear = document.querySelector("#hear");
+const second = document.querySelector("#second");
+const history = new ListeningHistory();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const power = find("#power");
 let family, engine, player, station;
 let freq = 98, level = 75, strength = 0, offset = 0;
 let on = false, warm = false, live = false, interrupted = false;
-let countdown = 0, lastItem, startTimer, frame, pendingClock, lastPulse = 0;
+let countdown = 0, airing = false, closing = false, lastItem, lastCue;
+let startTimer, frame, pendingClock, lastPulse = 0;
+let demoKey, scheduling = false, lock, requestingLock = false;
 let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
 const now = () => Date.now() + offset;
 const busy = () => ["recording", "loading", "sending"].includes(state);
@@ -24,13 +31,22 @@ const stations = () => family?.stations || [];
 
 function render() {
   const show = family?.broadcast;
-  const title = live ? t("live", { name: show?.title })
-    : countdown ? t("inSeconds", { seconds: countdown, name: show?.title }) : "";
+  const title = show && broadcastTitle(show.title, closing);
+  const headline = countdown ? String(countdown) : closing || (live && !station) ? title : "";
+  document.body.classList.toggle("countdown", !!countdown);
+  root.classList.toggle("live", live);
+  root.classList.toggle("closing", closing);
+  if (warm && station && player.sounding && (!player.show || lastItem === player.sounding)
+      && !busy() && !interrupted && level && history.remember(player.sounding)) {
+    view.stations(stations(), history);
+  }
   const instruction = !family ? t(problem === "wrongKey" ? "badLink" : "loading") : !on ? t("family", { name: family.name })
     : !stations().length ? t("silent") : t("hint");
-  view.identify(on && station, on && station ? (status ? t(status) : "") : instruction, title);
-  const mode = state || (problem === "wrongKey" ? "badLink" : !on ? "on" : interrupted ? "resume" : station ? "speak" : "reply");
-  const symbol = { on: "power", resume: "power", recording: "stop", sent: "done" }[mode] || "mic";
+  view.identify(on && station, on && station ? (status ? t(status) : "") : instruction,
+    headline, countdown ? title : headline ? "" : undefined);
+  const mode = state || (problem === "wrongKey" ? "badLink" : !on ? countdown ? "almost" : "on"
+    : interrupted ? "resume" : station ? "speak" : "reply");
+  const symbol = { on: "power", almost: "power", resume: "power", recording: "stop", sent: "done" }[mode] || "mic";
   const label = t(mode, { name: station?.name });
   if (action.textContent !== label) {
     action.innerHTML = icon(symbol);
@@ -39,27 +55,35 @@ function render() {
     action.append(text);
   }
   action.classList.toggle("recording", mode === "recording");
+  action.classList.toggle("almost", mode === "almost");
   action.disabled = !family || ["loading", "sending", "sent"].includes(state);
+  demoActions.hidden = !demoKey;
+  // Keep the cabinet in place when the demo controls disappear at zero.
+  demoActions.style.visibility = airing ? "hidden" : "";
+  hear.disabled = busy() || scheduling;
   power.disabled = busy() || !!draft || !family;
   power.setAttribute("aria-pressed", on);
-  for (const id of ["#prev", "#next"]) find(id).disabled = live || busy() || !stations().length;
-  view.tune.setAttribute("aria-disabled", live || busy() || !family);
+  for (const id of ["#prev", "#next"]) find(id).disabled = live || closing || busy() || !stations().length;
+  view.tune.setAttribute("aria-disabled", live || closing || busy() || !family);
   const audioIssue = ["badAudio", "connection", "loading"].includes(status) ? status
     : station && !station.messages.length && !live ? "empty" : "";
-  const message = feedback || problem || (state === "sent" ? state : on && audioIssue);
-  const line = message ? t(message, { name: t("radio") }) : "";
+  const message = feedback || problem || (on && audioIssue);
+  const idle = !state && !countdown && !live && !closing && (!station || status !== "playing");
+  const fresh = idle && stations().find(s => history.hasNew(s));
+  let line = message ? t(message, { name: t("radio") }) : fresh ? t("fresh", { name: fresh.name }) : "";
+  if (live) line = t("listening") + (line && message !== "loading" ? " " + line : "");
   if (notice.textContent !== line) notice.textContent = line;
 }
 
 function tune(value) {
-  if (live) return;
+  if (live || closing) return;
   const near = nearestStation(value, stations());
   const old = station;
   freq = snap(value, near);
   strength = signalStrength(freq, near);
   station = freq === near?.freq ? near : null;
   view.dial(freq, strength);
-  if (warm) {
+  if (warm && !player.show) {
     if (station && old?.id !== station.id) {
       engine.click();
       // A listener may have approached very slowly. Start the newest message in full.
@@ -74,36 +98,44 @@ function tune(value) {
 function tick(force = false) {
   const show = family?.broadcast;
   const time = now();
-  const moment = broadcastPosition(show, time);
-  const seconds = Math.ceil((show?.starts_at_ms - time) / 1000);
-  const count = seconds > 0 && seconds <= 60 ? seconds : 0;
-  if (count !== countdown || force) {
-    countdown = count;
-    if (warm && count && show.items[0] && (count % 10 === 0 || force)) player.preload(show.items[0].message_id);
-    render();
-  }
-  if (!warm || !moment) {
-    if (live) {
-      live = false;
-      lastItem = null;
-      player.reset();
-      tune(freq);
+  const { countdown: count, moment, cue, closing: greeting } = broadcastPhase(show, time);
+  const item = moment?.item?.message_id;
+  const changed = count !== countdown;
+  if (!force && !changed && airing === !!moment && closing === (warm && greeting)
+      && lastItem === item && lastCue === cue?.message_id) return;
+  countdown = count;
+  airing = !!moment;
+  if (changed && count && count <= 10) {
+    if (on) engine.click(.22);
+    if (!reduced.matches) {
+      root.classList.add("beat");
+      setTimeout(() => root.classList.remove("beat"), 600);
     }
-    return;
   }
-  if (live && !force && lastItem === moment.item?.message_id) return;
-  if (!live && time - show.starts_at_ms < 1500 && !reduced.matches) {
+  if (warm && count && show.items[0] && (count % 10 === 0 || force)) player.preload(show.items[0].message_id);
+  if (warm && airing && !live && time - show.starts_at_ms < 1500 && !reduced.matches) {
     root.classList.add("fireworks");
     setTimeout(() => root.classList.remove("fireworks"), 2800);
   }
-  live = true;
-  lastItem = moment.item?.message_id;
-  if (moment.item) {
-    station = stations().find(s => s.id === moment.item.station_id);
-    if (station) view.dial(station.freq, 1);
+  const wasClosing = closing;
+  live = warm && airing;
+  closing = warm && greeting;
+  lastItem = item;
+  lastCue = cue?.message_id;
+  if (warm && cue) {
+    const next = stations().find(s => s.id === cue.station_id);
+    station = item ? next : null;
+    if (live && next) view.dial(next.freq, 1);
+    engine.signal(1);
+    player.broadcast(show, cue, force);
+  } else if (closing) {
+    station = null;
+    player.reset();
+    engine.signal(0, false);
+  } else if (warm && (player.show || wasClosing)) {
+    player.reset();
+    tune(freq);
   }
-  engine.signal(1);
-  player.broadcast(show, moment.item, force);
   render();
 }
 
@@ -146,6 +178,16 @@ function soundState() {
   render();
 }
 
+async function keepAwake() {
+  if (!navigator.wakeLock || document.hidden || requestingLock || (lock && !lock.released)) return;
+  requestingLock = true;
+  try {
+    lock = await navigator.wakeLock.request("screen");
+    if (!on || document.hidden) await lock.release();
+  } catch { /* The device may decline in power saving mode. */ }
+  finally { requestingLock = false; }
+}
+
 function activate() {
   if (!family || busy()) return false;
   if (on && !interrupted) return true;
@@ -164,6 +206,7 @@ function activate() {
   }
   if (on) return true;
   on = true;
+  keepAwake();
   feedback = "";
   engine.click();
   root.classList.add("warming", "lit");
@@ -172,7 +215,7 @@ function activate() {
     root.classList.remove("warming");
     station = null;
     tick(true);
-    if (!live) tune(freq);
+    if (!live && !closing) tune(freq);
     breathe();
     soundState();
   }, 920);
@@ -182,7 +225,9 @@ function activate() {
 
 function turnOff() {
   clearTimeout(startTimer);
-  on = warm = interrupted = live = false;
+  on = warm = interrupted = live = closing = false;
+  lock?.release().catch(() => {});
+  lock = null;
   feedback = state = "";
   engine.signal(0, false);
   engine.click();
@@ -258,16 +303,40 @@ action.onclick = () => {
   else beginReply();
 };
 power.onclick = () => on ? turnOff() : activate();
+hear.onclick = async () => {
+  if (!demoKey || airing || !activate()) return;
+  scheduling = true;
+  feedback = "";
+  render();
+  try {
+    const data = { title: t("newYear"), starts_at_ms: Math.round(now() + 12000) };
+    const { value } = await request("broadcast", "PUT", data, { secret: demoKey });
+    if (family) {
+      family.broadcast = value;
+      tick(true);
+    }
+  } catch (e) { feedback = e.message === "wrongKey" ? "again" : e.message; }
+  finally { scheduling = false; render(); }
+};
+document.querySelector("#copy").onclick = async event => {
+  const button = event.currentTarget;
+  try {
+    await navigator.clipboard.writeText(second.href);
+    button.textContent = t("copied");
+    setTimeout(() => { button.textContent = t("copyRadio"); }, 2200);
+  } catch { window.prompt(t("manualCopy"), second.href); }
+};
 function changeStation(direction) {
-  if (!live && activate()) tune(jump(freq, stations(), direction));
+  if (!live && !closing && activate()) tune(jump(freq, stations(), direction));
 }
 find("#prev").onclick = () => changeStation(-1);
 find("#next").onclick = () => changeStation(1);
-bindKnob(view.tune, { get: () => freq, set: tune, page: changeStation, activate: () => !live && activate() });
+bindKnob(view.tune, { get: () => freq, set: tune, page: changeStation, activate: () => !live && !closing && activate() });
 bindKnob(view.volume, { get: () => level, set: value => {
   level = Math.round(value);
   view.sound(level);
   engine.volume(level);
+  render();
 }, activate });
 root.addEventListener("click", e => {
   if (!on && !e.target.closest('button,[role="slider"]')) activate();
@@ -278,6 +347,7 @@ function wake() {
   if (document.hidden) return;
   measure();
   if (!on) return;
+  keepAwake();
   if (engine.context.state !== "running") engine.context.resume().then(soundState, soundState);
   tick(true);
   breathe();
@@ -291,14 +361,18 @@ function receive(data) {
   const prior = family?.broadcast;
   family = data;
   family.stations.sort((a,b) => a.freq - b.freq);
-  view.stations(stations());
+  view.stations(stations(), history);
   if (first) {
     const middle = nearestStation(98, stations());
     if (middle) freq = middle.freq + (middle.freq < 89 ? .95 : -.95);
     const demo = document.querySelector("#demoStudio");
     try {
-      const secret = data.demo && sessionStorage.getItem("demo:" + key());
-      if (secret) { demo.href = link("studio", secret); demo.hidden = false; }
+      demoKey = data.demo && sessionStorage.getItem("demo:" + key());
+      if (demoKey) {
+        demo.href = link("studio", demoKey);
+        demo.hidden = false;
+        second.href = link("radio", key());
+      }
     } catch { /* Storage may be disabled. */ }
   }
   if (!live) tune(freq);
@@ -315,6 +389,8 @@ if (key()) {
       if (on) turnOff();
       family = null;
       station = null;
+      demoKey = null;
+      tick(true);
       view.stations([]);
       document.querySelector("#demoStudio").hidden = true;
     }

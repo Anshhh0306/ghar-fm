@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="teak" x2="0" y2="1">
+      <stop stop-color="#8a5433"/>
+      <stop offset=".5" stop-color="#5b3320"/>
+      <stop offset="1" stop-color="#35190e"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".4" y2="1">
+      <stop stop-color="#ffe9a8"/>
+      <stop offset=".32" stop-color="#ad7240"/>
+      <stop offset=".63" stop-color="#694020"/>
+      <stop offset="1" stop-color="#ffcd82"/>
+    </linearGradient>
+    <radialGradient id="eye">
+      <stop offset=".26" stop-color="#ecffde"/>
+      <stop offset=".5" stop-color="#6dffa0"/>
+      <stop offset=".8" stop-color="#33e37e"/>
+      <stop offset="1" stop-color="#075536"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#teak)" d="M0 0h180v180H0z"/>
+  <circle cx="90" cy="92" r="78" fill="#251208"/>
+  <circle cx="90" cy="90" r="75" fill="url(#brass)"/>
+  <circle cx="90" cy="90" r="65" fill="#120d07"/>
+  <circle cx="90" cy="90" r="59" fill="url(#eye)"/>
+  <path d="M90 90l-33 50a60 60 0 0 0 66 0z" fill="#07261d"/>
+  <circle cx="90" cy="90" r="25" fill="#09150d"/>
+  <circle cx="86" cy="85" r="15" fill="#19281b"/>
+  <ellipse cx="68" cy="52" rx="14" ry="6" transform="rotate(-30 68 52)" fill="#fff" opacity=".64"/>
+</svg>

@@ -87,14 +87,14 @@ a { text-underline-offset: .18em }
   border-color: #fff0ce;
   box-shadow: 0 3px 0 #a38354, 0 6px 0 #221712, 0 10px 20px #0009;
 }
-.recording { background: var(--onair); border-color: #ff9982; color: white; box-shadow: 0 4px #77190e }
+.recording { background: #b92f1d; border-color: #ff9982; color: white; box-shadow: 0 4px #77190e }
 header, nav, .brand { display: flex; align-items: center }
 header { justify-content: space-between; margin: 0 auto; width: min(92%, 1100px); padding: 19px 0; z-index: 1 }
 nav { gap: 1em }
 .brand { font: 400 29px/1 var(--display); text-decoration: none; gap: .4em; letter-spacing: .03em }
 .brand svg { stroke: var(--lamp); width: 1.3em; fill: none; stroke-width: 2.6; stroke-linecap: round; overflow: visible }
-#language { min-height: 44px; padding: .25em 1.05em }
-#notice { min-height: 1.5em; color: #ffdcab; text-align: center }
+#language { padding: .25em 1.05em }
+#notice { min-height: 1.5em; color: #ffdcab; text-align: center; overflow-wrap: anywhere }
 @media (max-width: 640px) {
   header { padding: 10px 0 }
   .brand { font-size: 22px }

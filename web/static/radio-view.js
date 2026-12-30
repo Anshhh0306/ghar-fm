@@ -47,14 +47,14 @@ export function createRadio() {
           <div class="needle"></div>
         </div>
       </div>
-      <div class="eye" aria-hidden="true"><div class="tube"><i></i></div></div>
+      <div class="eye" aria-hidden="true"><div class="tube"></div></div>
       <div class="readout">
         <div class="frequency" dir="ltr"><b></b> MHz</div>
+        <div class="on-air" data-t="onAir"></div>
         <div class="identity" aria-live="polite" aria-atomic="true">
           <h1></h1>
           <p></p>
         </div>
-        <div class="program" role="status"></div>
       </div>
       <div class="switches">
         <button id="power" data-label="power" aria-pressed="false">${icon('power')}</button>
@@ -85,22 +85,32 @@ export function createRadio() {
   const volume = find("#volume");
   const name = find("h1");
   const relation = find("p");
-  const program = find(".program");
-  function stations(list) {
+  function stations(list, history) {
     names.replaceChildren();
-    const rows = [-Infinity, -Infinity, -Infinity];
-    for (const station of list) {
+    const edges = [0, 0, 0];
+    list.forEach((station, i) => {
       const label = document.createElement("span");
-      const x = (station.freq - 88) * 5;
-      const row = rows.indexOf(Math.min(...rows));
-      rows[row] = x;
-      label.textContent = station.name;
-      label.style.setProperty("--x", x + "%");
-      label.style.setProperty("--align", x < 5 ? "-25%" : x > 95 ? "-75%" : "-50%");
+      const x = ((station.freq - 88) * 5 + 4) / 1.08;
+      const row = i % 3;
+      const count = Math.ceil((list.length - row) / 3);
+      const width = Math.min(38, 100 / count);
+      // Reserve enough room for the remaining names even at the ends of the scale.
+      const right = 100 - width * (count - Math.floor(i / 3));
+      const left = Math.min(right, Math.max(edges[row], x - width / 2));
+      edges[row] = left + width;
+      const text = document.createElement("b");
+      text.textContent = station.name;
+      label.append(text);
+      label.dataset.id = station.id;
+      label.classList.toggle("fresh", !!history?.hasNew(station));
+      const anchor = Math.max(left, Math.min(left + width, x));
+      label.style.setProperty("left", anchor + "%");
+      label.style.setProperty("--align", (left - anchor) * 100 / width + "%");
+      label.style.setProperty("max-width", width + "%");
       label.style.setProperty("--row", row);
       label.title = station.name;
       names.append(label);
-    }
+    });
   }
   function dial(freq, strength) {
     root.style.setProperty("--position", (freq - 88) * 5 + "%");
@@ -114,16 +124,18 @@ export function createRadio() {
     volume.setAttribute("aria-valuenow", level);
     volume.setAttribute("aria-valuetext", level + "%");
   }
-  function identify(station, status, title = "") {
-    const line = station?.name || t("brand");
+  function identify(station, status, headline, subtitle) {
+    const line = headline || station?.name || t("brand");
     if (name.textContent !== line) {
       name.textContent = line;
       name.title = line;
       name.classList.toggle("long", line.length > 10);
     }
-    const sub = station ? station.relation : status;
+    const sub = subtitle ?? (station ? station.relation : status);
     if (relation.textContent !== sub) relation.textContent = sub;
-    if (program.textContent !== title) program.textContent = title;
+    for (const label of names.children) {
+      label.classList.toggle("tuned", label.dataset.id === station?.id);
+    }
     const text = [Number(tune.getAttribute("aria-valuenow")).toFixed(1), station?.name, status].filter(Boolean);
     tune.setAttribute("aria-valuetext", text.join(", "));
   }

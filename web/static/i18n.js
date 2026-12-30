@@ -46,8 +46,14 @@ const copy = {
   stationLimit: ["There’s room for twelve stations.", "बारह स्टेशन तक जोड़ सकते हैं।"],
   full: ["Make room by removing an older recording.", "जगह बनाने के लिए पुरानी रिकॉर्डिंग हटाइए।"],
   resume: ["Tap to keep listening", "सुनने के लिए दबाइए"],
-  inSeconds: ["{seconds} s · {name}", "{seconds} सेकंड · {name}"],
-  live: ["On air · {name}", "प्रसारण · {name}"],
+  almost: ["Turn on, it is almost time", "रेडियो चालू कीजिए, बस समय होने वाला है"],
+  onAir: ["ON AIR", "सीधा प्रसारण"],
+  listening: ["The whole family is listening to this right now.", "अभी पूरा परिवार एक साथ यह सुन रहा है।"],
+  happy: ["Happy New Year", "नया साल मुबारक हो"],
+  hear: ["Hear the midnight broadcast now", "आधी रात का प्रसारण अभी सुनिए"],
+  second: ["Open a second radio", "दूसरा रेडियो खोलिए"],
+  copyRadio: ["Copy radio link", "रेडियो का लिंक कॉपी कीजिए"],
+  fresh: ["New from {name}", "{name} का नया संदेश"],
   familyName: ["Family name", "परिवार का नाम"],
   create: ["Create radio", "रेडियो बनाइए"],
   links: ["Your family’s links", "आपके परिवार के लिंक"],
@@ -99,6 +105,10 @@ let lang = saved() === "hi" ? "hi" : "en";
 
 export function t(key, values = {}) {
   return copy[key][lang === "hi" ? 1 : 0].replace(/\{(\w+)\}/g, (_, k) => values[k]);
+}
+
+export function broadcastTitle(title, closing = false) {
+  return copy.newYear.includes(title) ? t(closing ? "happy" : "newYear") : title;
 }
 
 export function translate(refresh) {

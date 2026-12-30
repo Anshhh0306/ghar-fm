@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14100e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon-180.png">
   <title>Ghar FM</title>
   <link rel="stylesheet" href="/static/base.css">
   <link rel="stylesheet" href="/static/radio.css">
@@ -23,8 +27,13 @@
   <main>
     <div id="set"></div>
     <div class="actions">
-      <button id="action" class="primary" disabled></button>
+      <button id="action" class="primary" aria-live="polite" disabled></button>
       <div id="notice" role="status"></div>
+      <div id="demoActions" hidden>
+        <button id="hear" data-t="hear"></button>
+        <a id="second" target="_blank" rel="noopener" data-t="second"></a>
+        <button id="copy" data-t="copyRadio"></button>
+      </div>
     </div>
   </main>
 </body>

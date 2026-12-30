@@ -1,5 +1,3 @@
-import { broadcastPosition } from "./tuner.js";
-
 // A change of station, track or broadcast invalidates pending fetches and timers.
 export class Player {
   constructor(engine, now, report) {
@@ -13,7 +11,7 @@ export class Player {
     clearTimeout(this.timer);
     this.engine.stop();
     this.ticket = {};
-    this.station = this.track = this.show = null;
+    this.station = this.track = this.show = this.sounding = null;
     this.played = new Set();
     this.report("");
   }
@@ -49,36 +47,39 @@ export class Player {
   preload(id) { this.engine.load(id).catch(() => {}); }
 
   broadcast(show, item, force = false) {
-    const id = item?.message_id ?? null;
-    if (!force && this.show === show && this.track === id) return;
+    const id = item.message_id;
+    if (!force && this.show?.starts_at_ms === show.starts_at_ms && this.track === id) return;
     this.reset();
     this.show = show;
     this.track = id;
-    if (id) this.start(id, () => {});
-    const next = show.items.find(i => show.starts_at_ms + i.offset_ms > this.now());
+    this.start(id, () => {}, item);
+    const next = show.items.find(i => i.offset_ms > item.offset_ms);
     if (next) this.preload(next.message_id);
   }
 
-  async start(id, done) {
+  async start(id, done, item) {
     const ticket = this.ticket = {};
     this.report("loading");
     try {
       const buffer = await this.engine.load(id);
       if (this.ticket !== ticket) return;
       // Decoding may outlast a whole item. Seek against the clock after it finishes.
-      const live = broadcastPosition(this.show, this.now());
-      if (this.show && live?.item?.message_id !== id) return;
-      this.report("playing");
-      this.engine.play(buffer, (live?.position || 0) / 1000, () => {
+      const elapsed = item ? this.now() - this.show.starts_at_ms - item.offset_ms : 0;
+      if (item && elapsed >= item.duration_ms) return;
+      this.sounding = id;
+      this.engine.play(buffer, Math.max(0, elapsed) / 1000, () => {
         if (this.ticket !== ticket) return;
+        this.sounding = null;
         this.report("");
         done();
-      });
+      }, Math.max(0, -elapsed) / 1000);
+      if (this.sounding) this.report("playing");
     } catch (e) {
       if (this.ticket !== ticket) return;
+      this.sounding = null;
       this.report(e.message === "connection" ? "connection" : "badAudio");
       this.timer = setTimeout(() => {
-        if (this.show && e.message === "connection") this.start(id, done);
+        if (this.show && e.message === "connection") this.start(id, done, item);
         else done();
       }, 1800);
     }

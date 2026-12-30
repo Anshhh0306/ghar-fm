@@ -28,6 +28,19 @@ export function broadcastPosition(broadcast, now) {
   return item ? { item, position: elapsed - item.offset_ms } : { item: null, position: 0 };
 }
 
+export function broadcastPhase(show, now) {
+  const remaining = show?.starts_at_ms - now;
+  const countdown = remaining > 0 && remaining <= 60000 ? Math.ceil(remaining / 1000) : 0;
+  const moment = broadcastPosition(show, now);
+  const closing = now >= show?.ends_at_ms && now < show.ends_at_ms + 6000;
+  // Cue the first voice just before zero and each following voice during the gap.
+  let cue = moment?.item || null;
+  if (!cue && (moment || (remaining > 0 && remaining <= 350))) {
+    cue = show.items.find(i => show.starts_at_ms + i.offset_ms > now);
+  }
+  return { countdown, moment, cue, closing };
+}
+
 export function clockOffset(samples) {
   const best = samples.reduce((a, b) => !a || b.end - b.start < a.end - a.start ? b : a, null);
   return best ? best.now_ms - (best.start + best.end) / 2 : 0;

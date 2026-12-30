@@ -81,14 +81,14 @@ export class Engine {
 
   volume(value) { this.adjust(this.master.gain, value / 100, .018); }
 
-  click() {
+  click(level = 1) {
     const ctx = this.context;
     const gain = ctx.createGain();
     const filter = band(ctx, "bandpass", 850, 1.8);
     const now = ctx.currentTime;
-    gain.gain.setValueAtTime(.45, now);
+    gain.gain.setValueAtTime(.45 * level, now);
     gain.gain.exponentialRampToValueAtTime(.001, now + .026);
-    gain.gain.setValueAtTime(.18, now + .031);
+    gain.gain.setValueAtTime(.18 * level, now + .031);
     gain.gain.exponentialRampToValueAtTime(.001, now + .063);
     connect(this.noise, filter, gain, this.master);
     setTimeout(() => { this.noise.disconnect(filter); filter.disconnect(); gain.disconnect(); }, 125);
@@ -122,7 +122,7 @@ export class Engine {
     this.source = null;
   }
 
-  play(buffer, position, ended) {
+  play(buffer, position, ended, delay = 0) {
     this.stop();
     if (position >= buffer.duration) { ended(); return; }
     const source = this.source = this.context.createBufferSource();
@@ -133,6 +133,6 @@ export class Engine {
       this.source = null;
       ended();
     };
-    source.start(0, position);
+    source.start(this.context.currentTime + delay, position);
   }
 }

@@ -12,7 +12,7 @@ function radio(t) {
       return requests.get(id).promise;
     },
     stop() {},
-    play(id, offset, end) { heard.push({ id, offset, end }); }
+    play(id, offset, end, delay) { heard.push({ id, offset, end, delay }); }
   };
   const clock = { now: 0 };
   const reports = [];
@@ -85,4 +85,44 @@ test("broadcast seeks after decode, rejoins on wake and drops expired items", as
   clock.now = 8100;
   await flush();
   assert.equal(heard.length, 2);
+});
+
+test("queued clips keep their first syllable when the display ticks late", async t => {
+  const { player, requests, heard, clock } = radio(t);
+  const first = { message_id: "a", offset_ms: 0, duration_ms: 800 };
+  const next = { message_id: "b", offset_ms: 2000, duration_ms: 500 };
+  const show = { starts_at_ms: 1000, ends_at_ms: 3500, items: [first, next] };
+  clock.now = 700;
+  player.broadcast(show, first);
+  requests.get("a").resolve("a");
+  requests.get("b").resolve("b");
+  clock.now = 750;
+  await flush();
+  clock.now = 1098;
+  player.broadcast({ ...show }, first);
+  await flush();
+  clock.now = 1850;
+  player.broadcast(show, next);
+  await flush();
+  clock.now = 3036;
+  player.broadcast(show, next);
+  await flush();
+  assert.deepEqual(heard.map(p => [p.id, p.offset, p.delay]), [["a", 0, .25], ["b", 0, 1.15]]);
+});
+
+test("clock corrections reschedule a queued voice before or after its start", async t => {
+  const { player, requests, heard, clock } = radio(t);
+  const item = { message_id: "a", offset_ms: 1200, duration_ms: 2000 };
+  const show = { starts_at_ms: 100, ends_at_ms: 3300, items: [item] };
+  clock.now = 900;
+  player.broadcast(show, item);
+  requests.get("a").resolve("a");
+  await flush();
+  clock.now = 1100;
+  player.broadcast(show, item, true);
+  await flush();
+  clock.now = 1400;
+  player.broadcast(show, item, true);
+  await flush();
+  assert.deepEqual(heard.map(p => [p.offset, p.delay]), [[0, .4], [0, .2], [.1, 0]]);
 });

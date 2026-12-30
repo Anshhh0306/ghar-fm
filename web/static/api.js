@@ -13,16 +13,16 @@ function reason(status, path) {
   return status >= 500 ? "connection" : "invalid";
 }
 
-export async function request(path, method = "GET", data, { etag, audio, timeout = 15000 } = {}) {
+export async function request(path, method = "GET", data, { etag, audio, timeout = 15000, secret = key() } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   const headers = {};
-  if (key() && !["time", "families", "demo"].includes(path)) {
-    if (!/^[A-Za-z0-9_-]+$/.test(key())) {
+  if (secret && !["time", "families", "demo"].includes(path)) {
+    if (!/^[A-Za-z0-9_-]+$/.test(secret)) {
       clearTimeout(timer);
       throw new Error("wrongKey");
     }
-    headers["X-Ghar-Key"] = key();
+    headers["X-Ghar-Key"] = secret;
   }
   if (etag) headers["If-None-Match"] = etag;
   let body = data;
