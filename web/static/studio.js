@@ -1,8 +1,13 @@
 import { key, link, pathId, audioBytes, request, sendClip, watchFamily } from "./api.js";
+import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
 import { t, translate } from "./i18n.js";
 
 const $ = selector => document.querySelector(selector);
+const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFields"), async () => {
+  await job();
+  refresh();
+}));
 const cards = new Map();
 let family, refresh, issue = "", note = "", noteTimer;
 let context, playback, active, endRecording;
@@ -26,7 +31,7 @@ async function task(button, job) {
   try {
     await job();
   } catch (e) {
-    tell(e instanceof Error && ["limits", "short", "wrongKey", "missing", "invalid", "badAudio", "full", "stationLimit",
+    tell(e instanceof Error && ["badPhoto", "limits", "short", "wrongKey", "missing", "invalid", "badAudio", "full", "stationLimit",
       "wait", "needMessage", "connection", "allow", "secure", "unsupported", "microphone"].includes(e.message)
       ? e.message : "again");
   } finally {
@@ -139,7 +144,7 @@ function controls() {
     const recording = me && !!endRecording;
     button.disabled = !!active && !recording;
     button.classList.toggle("recording", recording);
-    button.textContent = t(recording ? "recording" : me ? "loading" : "record");
+    button.textContent = t(recording ? "stopRecording" : me ? "loading" : "record");
     card.querySelector(".file").disabled = !!active;
     card.querySelector(".remove").disabled = me;
   }
@@ -251,6 +256,7 @@ function render() {
   if (!title.dataset.edited) title.value = t("newYear");
   if (!family) return;
   $("#desk").hidden = false;
+  renderWallpaper(family);
   $("#heading").textContent = t("family", { name: family.name });
   $("#demo").hidden = !family.demo;
   $("#stationForm").hidden = family.stations.length >= 12;
@@ -285,6 +291,7 @@ function open(radioKey) {
     if (message === "wrongKey") {
       stopAudio();
       $("#desk").hidden = true;
+      renderWallpaper({});
       family = null;
     }
     notice();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14100e">
+  <meta name="theme-color" content="#a9ccd8">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icon-180.png">
   <title>Ghar FM</title>
@@ -13,14 +13,8 @@
 </head>
 <body class="studio">
   <header>
-    <a class="brand" href="/" lang="en">
-      <svg viewBox="0 0 44 32" aria-hidden="true"><path d="M2 14v4m6-9v14M14 4v24m6-17v10m6-20v30m6-24v18m6-14v10m5-7v4"/></svg>
-      GHAR FM
-    </a>
-    <nav>
-      
-      <button id="language" type="button"></button>
-    </nav>
+    <a class="brand" href="/" data-t="brand">Ghar FM</a>
+    <button id="language" type="button"></button>
   </header>
   <main>
     <div id="notice" role="status"></div>
@@ -58,6 +52,18 @@
           <input id="studioURL" readonly>
           <button data-copy="studioURL" data-t="copy"></button>
         </div>
+      </section>
+      <section id="wallpaper">
+        <h2 id="wallTitle" data-t="wallpaper"></h2>
+        <fieldset id="wallFields" aria-labelledby="wallTitle">
+          <div role="radiogroup" aria-labelledby="wallTitle" id="choices"></div>
+          <input type="file" id="photoFile" accept="image/*" hidden>
+          <div id="photoControls" hidden>
+            <button id="changePhoto" data-t="changePhoto"></button>
+            <button id="removePhoto" class="remove" data-t="removePhoto"></button>
+          </div>
+        </fieldset>
+        <p data-t="wallHint"></p>
       </section>
       <div class="columns">
         <section>
