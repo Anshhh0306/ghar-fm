@@ -88,7 +88,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
   `Permissions-Policy: microphone=(self)`; `X-Robots-Tag: noindex` on `/radio` and `/studio`.
 - `GHAR_DATA_DIR` sets where the database and audio live (default `./data`). Expired demos are deleted
   when a new demo is created.
-- SQLite: one connection per request, WAL, foreign keys on, writes in transactions. If the database write
+- SQLite: one connection per request, rollback journal (WAL is unsafe on network drives), foreign keys on, writes in transactions. If the database write
   fails after the file is saved, remove the file.
 
 ## Pages
