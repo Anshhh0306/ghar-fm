@@ -458,6 +458,17 @@ def test_old_database_without_wallpaper_columns_migrates_safely(
                 created_at_ms INTEGER NOT NULL,
                 expires_at_ms INTEGER
             );
+            CREATE TABLE messages (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                id TEXT NOT NULL UNIQUE,
+                family_id TEXT NOT NULL,
+                station_id TEXT,
+                duration_ms INTEGER NOT NULL,
+                content_type TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL,
+                created_at_ms INTEGER NOT NULL
+            );
+            INSERT INTO messages VALUES (1, 'old', 'legacyfamilyid', NULL, 900, 'audio/wav', 9, 5);
             """
         )
         conn.execute(
@@ -495,6 +506,10 @@ def test_old_database_without_wallpaper_columns_migrates_safely(
         assert data["name"] == "Verma"
         assert data["wallpaper"] == "plain"
         assert data["photo"] is None
+        studio = legacy_client.get("/api/family", headers=auth_headers(studio_key)).json()
+        assert studio["replies"] == [
+            {"id": "old", "duration_ms": 900, "created_at_ms": 5, "to": None}
+        ]
 
         upd = legacy_client.put(
             "/api/wallpaper",

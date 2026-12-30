@@ -305,5 +305,5 @@ def test_shipped_demo_family_opens_on_aarav_and_ends_with_kabir(tmp_path: Path) 
     assert names == ["Meera", "Rajesh", "Aarav", "Sunita", "Kabir"]
     assert min(radio["stations"], key=lambda s: abs(s["freq"] - 98))["name"] == "Aarav"
     assert len(show["items"]) == 5
-    assert len(studio["replies"]) == 1 and radio["replies"] == []
+    assert [r["to"] for r in studio["replies"]] == [""] and radio["replies"] == []
     assert reply.headers["content-type"] == "audio/wav"

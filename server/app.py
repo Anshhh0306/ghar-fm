@@ -419,6 +419,7 @@ def create_app(
     async def api_upload_reply(
         request: Request,
         duration_ms: str | None = Query(default=None),
+        to: str | None = Query(default=None),
         x_ghar_key: str | None = Header(default=None),
         conn: sqlite3.Connection = Depends(_get_db),
     ) -> JSONResponse:
@@ -450,6 +451,7 @@ def create_app(
                 content_type=content_type,
                 size_bytes=size_bytes,
                 now_ms=now_ms,
+                reply_to=to,
             )
         except BaseException:
             audio_path.unlink(missing_ok=True)

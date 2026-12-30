@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS messages (
     duration_ms INTEGER NOT NULL CHECK (duration_ms BETWEEN 500 AND 90000),
     content_type TEXT NOT NULL,
     size_bytes INTEGER NOT NULL CHECK (size_bytes > 0),
-    created_at_ms INTEGER NOT NULL
+    created_at_ms INTEGER NOT NULL,
+    reply_to TEXT  -- station name, empty for everyone, NULL when unknown
 );
 
 CREATE TABLE IF NOT EXISTS broadcasts (
@@ -92,6 +93,11 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
             )
         if "photo_id" not in columns:
             conn.execute("ALTER TABLE families ADD COLUMN photo_id TEXT")
+        columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(messages)").fetchall()
+        }
+        if "reply_to" not in columns:
+            conn.execute("ALTER TABLE messages ADD COLUMN reply_to TEXT")
     finally:
         conn.close()
 

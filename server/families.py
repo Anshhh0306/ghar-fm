@@ -341,8 +341,8 @@ def create_demo_family(
                     """
                     INSERT INTO messages (
                         id, family_id, station_id, duration_ms,
-                        content_type, size_bytes, created_at_ms
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                        content_type, size_bytes, created_at_ms, reply_to
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         item["message_id"],
@@ -352,6 +352,7 @@ def create_demo_family(
                         item["content_type"],
                         item["size_bytes"],
                         now_ms,
+                        "" if item["reply"] else None,
                     ),
                 )
     except BaseException:
@@ -412,7 +413,7 @@ def get_family(conn: sqlite3.Connection, auth: AuthContext) -> dict[str, Any]:
     if auth.role == "studio":
         reply_rows = conn.execute(
             """
-            SELECT id, duration_ms, created_at_ms
+            SELECT id, duration_ms, created_at_ms, reply_to
             FROM messages
             WHERE family_id = ? AND station_id IS NULL
             ORDER BY created_at_ms DESC, seq DESC
@@ -424,6 +425,7 @@ def get_family(conn: sqlite3.Connection, auth: AuthContext) -> dict[str, Any]:
                 "id": row["id"],
                 "duration_ms": row["duration_ms"],
                 "created_at_ms": row["created_at_ms"],
+                "to": row["reply_to"],
             }
             for row in reply_rows
         ]
@@ -600,17 +602,25 @@ def insert_message(
     content_type: str,
     size_bytes: int,
     now_ms: int,
+    reply_to: str | None = None,
 ) -> dict[str, Any]:
     with transaction(conn):
         if station_id is not None:
             ensure_station_exists(conn, family_id=family_id, station_id=station_id)
+        if reply_to:
+            # Keep the name, so the reply still makes sense if the station goes.
+            row = conn.execute(
+                "SELECT name FROM stations WHERE id = ? AND family_id = ?",
+                (reply_to, family_id),
+            ).fetchone()
+            reply_to = row["name"] if row else None
         ensure_message_capacity(conn, family_id=family_id)
         conn.execute(
             """
             INSERT INTO messages (
                 id, family_id, station_id, duration_ms,
-                content_type, size_bytes, created_at_ms
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                content_type, size_bytes, created_at_ms, reply_to
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 message_id,
@@ -620,6 +630,7 @@ def insert_message(
                 content_type,
                 size_bytes,
                 now_ms,
+                reply_to,
             ),
         )
         conn.execute(

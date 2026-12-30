@@ -109,6 +109,32 @@ def test_messages_and_replies_newest_first(app_ctx) -> None:
         assert [r["id"] for r in fam["replies"]] == [r2["id"], r1["id"]]
 
 
+def test_reply_keeps_the_name_it_was_for(client: TestClient) -> None:
+    radio_key, studio_key = create_family(client)
+    station = create_station(client, studio_key, name="Aarav")
+    _, other_studio = create_family(client)
+    stranger = create_station(client, other_studio, name="Stranger")
+
+    def reply(**to: str) -> None:
+        sent = client.post(
+            "/api/replies",
+            params={"duration_ms": 1000, **to},
+            headers=auth_headers(radio_key),
+            content=WAV_BYTES,
+        )
+        assert sent.status_code == 201
+
+    reply(to=station["id"])
+    reply(to="")
+    reply()
+    reply(to=stranger["id"])
+    deleted = client.delete(f"/api/stations/{station['id']}", headers=auth_headers(studio_key))
+    assert deleted.status_code == 204
+
+    fam = client.get("/api/family", headers=auth_headers(studio_key)).json()
+    assert [r["to"] for r in fam["replies"]] == [None, None, "", "Aarav"]
+
+
 def test_version_increments_and_etag_304(client: TestClient) -> None:
     radio_key, studio_key = create_family(client)
 
