@@ -6,11 +6,14 @@ Each family has two random keys, one for the radio and one for the studio. The k
 `#`, which browsers do not send in page requests. The app sends it in the `X-Ghar-Key` header, and the server stores
 only its SHA-256 hash. A lost link cannot be recovered.
 
-**Anyone holding a link can use it.** Treat it like a house key. Links cannot be changed or revoked yet.
+**Anyone holding a link can use it.** Treat it like a house key. If one leaks, press **Make a new link** in the
+Studio: the old link stops working and nothing else is lost. Studio keys can delete, so share that link least.
 
 ## What the server checks
 
-- Every request is limited to the family its key belongs to. Radio keys cannot read replies, and cannot add or delete.
+- Every request is limited to the family its key belongs to. A radio key can listen,
+  reply, hear replies, add a new voice and start a broadcast. It cannot delete a voice, change the wallpaper, or stop a
+  broadcast that someone else started.
 - Uploads are recognised by their content, not their name or declared type. Limit: 4 MB and 90 seconds.
 - The family photo is JPEG only, 2 MB at most, and opens only with that family's key. The browser re-encodes it before
   upload, which removes the location saved in the original.
