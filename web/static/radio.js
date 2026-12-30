@@ -1,5 +1,5 @@
 import { key, link, request, sendClip, watchFamily } from "./api.js";
-import { broadcastTitle, t, translate } from "./i18n.js";
+import { broadcastTitle, isNewYear, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
 import { fireworks } from "./fireworks.js";
@@ -148,10 +148,12 @@ function tune(value) {
 function tick(force = false) {
   const show = family?.broadcast;
   const phase = broadcastPhase(show, now());
+  const festive = isNewYear(show?.title);
+  phase.closing &&= festive;
   updateBroadcast(show, phase, force);
   if (warm) {
-    engine.bells(show, now);
-    celebrate(phase.celebration, reduced.matches);
+    engine.bells(festive ? show : null, now);
+    celebrate(festive ? phase.celebration : null, reduced.matches);
     if (pendingStation && !live && !closing && !hushed && !player.show && !busy()) playAdded();
   }
 }
@@ -160,7 +162,7 @@ function playAdded() {
   const target = stations().find(s => s.id === pendingStation);
   pendingStation = null;
   if (!target) { feedback = "missing"; render(); return; }
-  // Keep the dial and the midnight key on one screen when a phone is tall enough.
+  // Keep the dial and the family key on one screen when a phone is tall enough.
   if (innerHeight >= 760) hear.scrollIntoView({ block: "end" });
   else window.scrollTo(0, 0);
   root.classList.add("travelling");

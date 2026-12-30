@@ -253,7 +253,7 @@ function renderShow() {
 function render() {
   notice();
   const title = $("#plan input[name=title]");
-  if (!title.dataset.edited) title.value = t("newYear");
+  if (!title.dataset.edited) title.value = t("familyTime");
   if (!family) return;
   $("#desk").hidden = false;
   renderWallpaper(family);
@@ -317,7 +317,11 @@ form("#stationForm", async ({ name, relation }, el) => {
   el.reset();
   refresh();
 });
-$("#plan input[name=date]").value = new Date().getFullYear() + 1 + "-01-01T00:00:00";
+const evening = new Date();
+if (evening.getHours() >= 20) evening.setDate(evening.getDate() + 1);
+evening.setHours(20, 0, 0, 0);
+// The input wants local time, and toISOString gives UTC.
+$("#plan input[name=date]").value = new Date(evening - evening.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 $("#plan input[name=title]").oninput = event => { event.target.dataset.edited = "true"; };
 form("#plan", async ({ title, date }) => {
   await request("broadcast", "PUT", { title: title.trim(), starts_at_ms: new Date(date).getTime() });

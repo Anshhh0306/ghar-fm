@@ -73,13 +73,13 @@ const copy = {
   cleanupFailed: ["Check your connection and try again to remove the empty station.", "इंटरनेट जाँचिए और खाली स्टेशन हटाने के लिए फिर कोशिश कीजिए।"],
   refreshAgain: ["Your voice is saved. Try again to load the dial.", "आपकी आवाज़ जुड़ गई है। रेडियो पर सुनने के लिए फिर कोशिश कीजिए।"],
   dialFull: ["All 12 stations are taken. Remove one in Studio to add your voice.", "सभी 12 स्टेशन भर गए हैं। अपनी आवाज़ जोड़ने के लिए स्टूडियो में एक स्टेशन हटाइए।"],
-  hearYourself: ["Now hear yourself at midnight", "अब आधी रात के प्रसारण में अपनी आवाज़ सुनिए"],
-  hear: ["Hear midnight now", "आधी रात का शो अभी सुनिए"],
-  hearNow: ["Hear the midnight broadcast now", "आधी रात का प्रसारण अभी सुनिए"],
+  hearYourself: ["Now hear yourself with everyone", "अब सबके साथ अपनी आवाज़ सुनिए"],
+  hear: ["Hear everyone together", "सबको एक साथ सुनिए"],
+  hearNow: ["Hear the whole family together", "पूरे परिवार को एक साथ सुनिए"],
   phone: ["Use your phone as a second radio", "अपने फ़ोन को दूसरा रेडियो बनाइए"],
   scan: ["Scan this with your phone camera", "फ़ोन के कैमरे से इसे स्कैन कीजिए"],
   tapOn: ["Tap Turn on the radio", "“रेडियो चालू कीजिए” दबाइए"],
-  listenTogether: ["Then press midnight here and listen to both", "फिर यहाँ आधी रात का बटन दबाइए और दोनों रेडियो सुनिए"],
+  listenTogether: ["Then press the button below and listen to both", "फिर नीचे का बटन दबाइए और दोनों रेडियो सुनिए"],
   openSecond: ["Open a second radio", "दूसरा रेडियो खोलिए"],
   copyLink: ["Copy radio link", "रेडियो का लिंक कॉपी कीजिए"],
   fresh: ["New from {name}", "{name} का नया संदेश"],
@@ -125,9 +125,10 @@ const copy = {
   play: ["Play", "सुनिए"],
   stop: ["Stop", "रोकिए"],
   broadcast: ["Family broadcast", "पारिवारिक प्रसारण"],
-  plan: ["Play each station’s newest message together. The list is fixed when you set the time.", "हर स्टेशन का सबसे नया संदेश सब साथ सुनेंगे। समय तय करते ही सूची पक्की हो जाएगी।"],
+  plan: ["Play each station’s newest message together. The list is fixed when you set the time. Name it New Year for bells and fireworks.", "हर स्टेशन का सबसे नया संदेश सब साथ सुनेंगे। समय तय करते ही सूची पक्की हो जाएगी। घंटियों और आतिशबाज़ी के लिए शीर्षक “नया साल” रखिए।"],
   title: ["Title", "शीर्षक"],
   newYear: ["New Year", "नया साल"],
+  familyTime: ["Family time", "परिवार का समय"],
   when: ["Start time on this device", "इस डिवाइस के हिसाब से समय"],
   schedule: ["Schedule broadcast", "प्रसारण तय कीजिए"],
   cancel: ["Cancel broadcast", "प्रसारण रद्द कीजिए"],
@@ -146,7 +147,10 @@ export function t(key, values = {}) {
   return copy[key][lang === "hi" ? 1 : 0].replace(/\{(\w+)\}/g, (_, k) => values[k]);
 }
 
+export const isNewYear = title => /new year|नया साल|नए साल/i.test(title || "");
+
 export function broadcastTitle(title, closing = false) {
+  if (copy.familyTime.includes(title)) return t("familyTime");
   return copy.newYear.includes(title) ? t(closing ? "happy" : "newYear") : title;
 }
 
