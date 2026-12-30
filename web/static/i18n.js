@@ -27,7 +27,7 @@ const copy = {
   slow: ["Slow internet. Still trying…", "इंटरनेट धीमा है। कोशिश जारी है…"],
   gone: ["This radio is no longer here.", "यह रेडियो अब यहाँ नहीं है।"],
   goneWhy: ["A demo lasts 72 hours. If this is your family’s radio, ask them for the new link.", "डेमो 72 घंटे चलता है। अगर यह आपके परिवार का रेडियो है, तो उनसे नया लिंक माँगिए।"],
-  openNew: ["Open a new radio", "नया रेडियो खोलिए"],
+  openNew: ["Open a new demo", "नया डेमो खोलिए"],
   loading: ["Just a moment…", "बस एक पल…"],
   speak: ["Speak to {name}", "{name} से बात कीजिए"],
   reply: ["Speak back", "जवाब दीजिए"],
