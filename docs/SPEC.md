@@ -30,6 +30,9 @@ A family has two secret keys (`secrets.token_urlsafe(24)`), stored only as SHA-2
 - `studio` key: family members. Can add stations, record, delete, read replies, schedule a broadcast.
 - `radio` key: the grandparent. Can listen and send replies. Nothing else.
 
+A tab that has seen both keys (a demo, or a radio opened from the Studio) also shows the family buttons under
+the radio. The radio link on its own never does.
+
 Pages read the key from the URL **fragment** (`/radio#KEY`, `/studio#KEY`), so it never reaches server
 logs, and send it as the `X-Ghar-Key` header. No accounts, no cookies.
 
@@ -48,7 +51,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
 | `POST /api/stations` | studio | `{"name": "Aarav", "relation": "Grandson, Pune"}` | 201 Station |
 | `DELETE /api/stations/{id}` | studio | | 204, removes its messages and files |
 | `POST /api/stations/{id}/messages?duration_ms=9500` | studio | raw audio bytes | 201 Message |
-| `POST /api/replies?duration_ms=9500` | radio | raw audio bytes | 201 Message |
+| `POST /api/replies?duration_ms=9500&to=STATION_ID` | radio | raw audio bytes | 201 Message |
 | `DELETE /api/messages/{id}` | studio | | 204 |
 | `GET /api/audio/{id}` | both; replies are studio only | | audio bytes, correct content type, `Cache-Control: private` |
 | `PUT /api/broadcast` | studio | `{"starts_at_ms": 0, "title": "New Year"}` | Broadcast |
@@ -63,7 +66,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
 { "name": "Sharma", "role": "radio", "version": 12, "demo": false,
   "stations": [ { "id": "..", "name": "Aarav", "relation": "Grandson, Pune", "freq": 91.4,
                   "messages": [ { "id": "..", "duration_ms": 9500, "created_at_ms": 0 } ] } ],
-  "replies": [],            // studio only; an empty list for the radio role
+  "replies": [],            // studio only; a Message plus "to": a station name, "" for everyone, null if unknown
   "wallpaper": "plain",     // plain, marigold, cracker, wood or photo
   "photo": null,            // id of the family photo, which changes with every upload
   "broadcast": null }       // or the object below
