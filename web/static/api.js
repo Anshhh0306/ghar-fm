@@ -1,15 +1,21 @@
 export const key = () => location.hash.slice(1);
 export const link = (page, secret) => `${location.origin}/${page}#${secret}`;
-// Only this tab learns both keys, so a radio opened from its own link stays a plain radio.
+// The browser that made the family knows both keys. On any other device the radio link opens a plain radio.
 export function remember(radio, studio) {
   try {
-    sessionStorage.setItem("studio:" + radio, studio);
-    sessionStorage.setItem("radio:" + studio, radio);
+    localStorage.setItem("studio:" + radio, studio);
+    localStorage.setItem("radio:" + studio, radio);
     return true;
   } catch { return false; /* Storage may be disabled. */ }
 }
 export function recall(role, secret) {
-  try { return sessionStorage.getItem(role + ":" + secret); } catch { return null; }
+  try { return localStorage.getItem(role + ":" + secret); } catch { return null; }
+}
+export function forget(radio) {
+  try {
+    localStorage.removeItem("radio:" + recall("studio", radio));
+    localStorage.removeItem("studio:" + radio);
+  } catch { /* Storage may be disabled. */ }
 }
 export const pathId = id => encodeURIComponent(id);
 

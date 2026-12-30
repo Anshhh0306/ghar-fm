@@ -30,8 +30,8 @@ A family has two secret keys (`secrets.token_urlsafe(24)`), stored only as SHA-2
 - `studio` key: family members. Can add stations, record, delete, read replies, schedule a broadcast.
 - `radio` key: the grandparent. Can listen and send replies. Nothing else.
 
-A tab that has seen both keys (a demo, or a radio opened from the Studio) also shows the family buttons under
-the radio. The radio link on its own never does.
+The browser that made a family remembers both keys (`localStorage`), so its radio also shows the family buttons.
+On any other device the radio link opens a plain radio.
 
 Pages read the key from the URL **fragment** (`/radio#KEY`, `/studio#KEY`), so it never reaches server
 logs, and send it as the `X-Ghar-Key` header. No accounts, no cookies.

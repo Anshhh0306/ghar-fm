@@ -48,7 +48,8 @@ summary::after {
 }
 [open] > summary::after { transform: rotate(225deg); margin-top: 5px }
 #demo::before { content: "· " }
-.menu { margin-top: 18px }
+.menu, #openRadio { margin-top: 18px }
+#openRadio { width: 100% }
 .menu summary { padding: 0 16px; background: var(--key); border-radius: 14px; box-shadow: 0 6px var(--key-edge) }
 .panel { padding: 22px 4px 6px }
 #links .panel > p, #listener { margin-bottom: 18px }
@@ -159,7 +160,7 @@ button:disabled { opacity: .7 }
   .mast { display: flex; align-items: center; gap: 14px; padding-block: 10px 12px }
   .mast div:first-child { flex: 1; min-width: 0 }
   .mast h1 { font-size: 38px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-  .menu { position: relative; margin: 0 }
+  .menu, #openRadio { position: relative; margin: 0; width: auto }
   .menu > .panel {
     position: absolute;
     top: 74px;
@@ -180,7 +181,7 @@ button:disabled { opacity: .7 }
   h3 { font-size: 23px }
   form { gap: 12px }
   input { padding: 8px 12px }
-  button, .menu summary { min-height: 48px }
+  button, .key, .menu summary { min-height: 48px }
   [name=station] summary { min-height: 46px; padding-block: 4px }
   .message { padding-block: 10px }
   .message p { min-width: 90px }

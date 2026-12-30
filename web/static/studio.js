@@ -46,7 +46,7 @@ function printLinks(radioKey) {
   $("#studioURL").value = link("studio", key());
   if (!radioKey) return;
   remember(radioKey, key());
-  $("#listener").hidden = false;
+  $("#listener").hidden = $("#openRadio").hidden = false;
   const url = link("radio", radioKey);
   $("#radioURL").value = $("#openRadio").href = url;
   $("#share").href = "https://wa.me/?text=" + encodeURIComponent(url);

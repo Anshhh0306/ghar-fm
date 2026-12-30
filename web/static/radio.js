@@ -1,4 +1,4 @@
-import { key, link, recall, request, sendClip, watchFamily } from "./api.js";
+import { forget, key, link, recall, request, sendClip, watchFamily } from "./api.js";
 import { broadcastTitle, isNewYear, local, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
@@ -512,6 +512,7 @@ if (key()) {
       showPhoto(null);
       station = null;
       clearDemo();
+      forget(key());
       tick(true);
       view.stations([]);
     }
