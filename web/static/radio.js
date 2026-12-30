@@ -10,6 +10,7 @@ import { drawCode, voiceDialog } from "./demo.js";
 import { bindKnob, neighbour, volumeStep } from "./controls.js";
 import { photoLoader, wallpaperName } from "./wallpaper.js";
 import { replyBox, speaker } from "./replies.js";
+import { guide } from "./guide.js";
 import { broadcastPhase, clockOffset, nearestStation, signalStrength, snap } from "./tuner.js";
 
 const view = createRadio();
@@ -64,6 +65,20 @@ const voice = voiceDialog({
 
 const me = speaker();
 const replies = replyBox(history, me, playing => engine?.volume(playing ? 0 : level));
+
+const tour = guide("radio", [
+  { at: ["#action"], text: () => "guideOn", must: true, done: () => on },
+  { at: ["#tuning"], text: () => "guideKnob", must: true, skip: () => !stations().length, done: () => station, after: 1500 },
+  { at: ["#action"], text: () => "guideTalk", done: () => state === "sent" },
+  {
+    at: ["#action.recording", "#addVoice:enabled"], text: () => adding ? "guideStop" : "guideAdd",
+    skip: () => stations().length >= 12 && !pendingStation,
+    count: () => stations().length, done: before => stations().length > before && !pendingStation
+  },
+  { at: ["#phone"], text: () => "guidePhone", when: () => desktop.matches },
+  { at: ["#hear"], text: () => "guideHear" },
+  { at: ["#guide"], text: () => "guideEnd" }
+], { blocked: () => !!countdown || airing || closing });
 
 function hint(title) {
   if (state === "sent") return me.name ? t("sentAs", { name: me.name }) : "";
@@ -447,7 +462,7 @@ hear.onclick = () => countdown || airing ? stopShow() : startShow();
 hearTogether.onclick = startShow;
 phone.onclick = () => {
   if (!family || !desktop.matches) return;
-  try { drawCode(document.querySelector("#qr"), second.href); }
+  try { drawCode(document.querySelector("#qr"), link("radio?2", key())); }
   catch { window.prompt(t("manualCopy"), second.href); return; }
   phoneDialog.showModal();
 };
@@ -537,6 +552,8 @@ function receive(data) {
   if (!live) tune(freq);
   tick(JSON.stringify(prior) !== JSON.stringify(data.broadcast));
   render();
+  // The phone that scanned the code goes straight to the radio.
+  if (first && !location.search) tour.open();
 }
 
 translate(() => {
