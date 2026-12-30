@@ -172,7 +172,7 @@ def test_version_increments_and_etag_304(client: TestClient) -> None:
     assert v9 > v8
 
 
-def test_sqlite_uses_wal_and_foreign_keys(app_ctx) -> None:
+def test_sqlite_is_network_drive_safe_with_foreign_keys(app_ctx) -> None:
     application, data_dir, _ = app_ctx
     with TestClient(application) as client:
         create_family(client)
@@ -184,5 +184,5 @@ def test_sqlite_uses_wal_and_foreign_keys(app_ctx) -> None:
     finally:
         conn.close()
 
-    assert journal.lower() == "wal"
+    assert journal.lower() == "delete"
     assert fkeys == 1
