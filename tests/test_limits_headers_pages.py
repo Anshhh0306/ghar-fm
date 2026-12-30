@@ -228,6 +228,12 @@ def test_web_pages_and_static_files_served_when_present(
         assert "text/html" in r_index.headers["content-type"]
         _assert_security_headers(r_index, expect_noindex=False)
 
+        assert client.get("/favicon.ico").status_code == 404
+        (static_dir / "favicon.ico").write_bytes(b"icon")
+        r_icon = client.get("/favicon.ico")
+        assert (r_icon.status_code, r_icon.content) == (200, b"icon")
+        assert r_icon.headers["content-type"] == "image/x-icon"
+
         r_radio = client.get("/radio")
         assert r_radio.status_code == 200
         assert "Radio" in r_radio.text

@@ -147,11 +147,13 @@ def _get_db(request: Request) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def _serve_page(web_dir: Path, filename: str) -> Response:
+def _serve_page(
+    web_dir: Path, filename: str, media_type: str = "text/html; charset=utf-8"
+) -> Response:
     page_path = web_dir / filename
     if not page_path.is_file():
         raise ApiError(404, "not_found", "Page not found.")
-    return FileResponse(page_path, media_type="text/html; charset=utf-8")
+    return FileResponse(page_path, media_type=media_type)
 
 
 def create_app(
@@ -641,6 +643,11 @@ def create_app(
     @application.get("/")
     def page_index(request: Request) -> Response:
         return _serve_page(request.app.state.web_dir, "index.html")
+
+    # Sites that list the link look here for its icon, without reading the page.
+    @application.get("/favicon.ico")
+    def favicon(request: Request) -> Response:
+        return _serve_page(request.app.state.web_dir, "static/favicon.ico", "image/x-icon")
 
     @application.get("/radio")
     def page_radio(request: Request) -> Response:
