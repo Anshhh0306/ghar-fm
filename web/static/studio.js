@@ -1,7 +1,7 @@
 import { forget, key, link, pathId, recall, remember, renew, request, sendClip, watchFamily } from "./api.js";
 import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
-import { broadcastTitle, local, t, translate } from "./i18n.js";
+import { broadcastTitle, cover, local, t, translate } from "./i18n.js";
 import { clipPlayer, formatDate, showMessages } from "./messages.js";
 import { guide, visible } from "./guide.js";
 
@@ -261,9 +261,11 @@ function open(radioKey) {
   notice();
   refresh = watchFamily("studio", data => {
     family = data;
+    cover("");
     render();
   }, message => {
     issue = message;
+    if (message === "wrongKey") cover("gone");
     if (message === "wrongKey") {
       stopAudio();
       $("#desk").hidden = true;
@@ -332,6 +334,9 @@ const tour = guide("studio", [
   { at: ["#guide"], text: () => "guideEnd" }
 ]);
 if (key()) open(history.state?.radioKey);
-else $("#welcome").hidden = false;
+else {
+  $("#welcome").hidden = false;
+  cover("");
+}
 tour.open();
 setInterval(() => { if (family?.broadcast) renderShow(); }, 3000);

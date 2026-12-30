@@ -1,5 +1,5 @@
 import { forget, key, link, recall, request, sendClip, watchFamily } from "./api.js";
-import { broadcastTitle, isNewYear, local, t, translate } from "./i18n.js";
+import { broadcastTitle, cover, isNewYear, local, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
 import { fireworks } from "./fireworks.js";
@@ -537,6 +537,7 @@ function receive(data) {
   const first = !family;
   const prior = family?.broadcast;
   family = data;
+  cover("");
   wall.className = wallpaperName(data);
   showPhoto(wall.className === "photo" ? data.photo : null);
   family.stations.sort((a,b) => a.freq - b.freq);
@@ -563,6 +564,7 @@ translate(() => {
 if (key()) {
   watchFamily("radio", receive, message => {
     problem = message;
+    if (message === "wrongKey") cover("gone");
     if (problem === "wrongKey") {
       if (state === "recording") stopRecording();
       if (on) turnOff();
@@ -582,5 +584,6 @@ if (key()) {
   setInterval(tick, 100);
 } else {
   problem = "wrongKey";
+  cover("gone");
   render();
 }

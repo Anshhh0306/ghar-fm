@@ -1,4 +1,4 @@
-import { translate, t } from "./i18n.js";
+import { cover, translate, t } from "./i18n.js";
 import { request, link, remember } from "./api.js";
 import { createRadio } from "./radio-view.js";
 import { guide } from "./guide.js";
@@ -17,10 +17,13 @@ function render() {
   button.textContent = t(button.disabled ? "loading" : "try");
 }
 translate(render);
+cover("");
+window.addEventListener("pageshow", () => cover(""));
 const tour = guide("radio", [], { begin() { tour.startNext(); button.click(); } });
 tour.open();
 button.onclick = async () => {
   button.disabled = true;
+  cover("loading");
   error = "";
   render();
   try {
@@ -36,6 +39,7 @@ button.onclick = async () => {
     location.assign(link("radio", value.radio_key));
   } catch (e) {
     error = e.message;
+    cover("");
   } finally {
     button.disabled = false;
     render();

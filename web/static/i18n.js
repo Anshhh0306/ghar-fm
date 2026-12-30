@@ -24,6 +24,10 @@ const copy = {
   empty: ["No messages yet.", "अभी कोई संदेश नहीं है।"],
   silent: ["No stations yet.", "अभी कोई स्टेशन नहीं है।"],
   badLink: ["Check your link", "लिंक जाँचिए"],
+  slow: ["Slow internet. Still trying…", "इंटरनेट धीमा है। कोशिश जारी है…"],
+  gone: ["This radio is no longer here.", "यह रेडियो अब यहाँ नहीं है।"],
+  goneWhy: ["A demo lasts 72 hours. If this is your family’s radio, ask them for the new link.", "डेमो 72 घंटे चलता है। अगर यह आपके परिवार का रेडियो है, तो उनसे नया लिंक माँगिए।"],
+  openNew: ["Open a new radio", "नया रेडियो खोलिए"],
   loading: ["Just a moment…", "बस एक पल…"],
   speak: ["Speak to {name}", "{name} से बात कीजिए"],
   reply: ["Speak back", "जवाब दीजिए"],
@@ -210,6 +214,14 @@ export const isNewYear = title => /new year|नया साल|नए साल
 export function broadcastTitle(title, closing = false) {
   if (copy.familyTime.includes(title)) return t("familyTime");
   return copy.newYear.includes(title) ? t(closing ? "happy" : "newYear") : title;
+}
+
+// The turning knob while a page loads, or the way out when its link no longer works.
+export function cover(state) {
+  const el = document.querySelector("#cover");
+  el.hidden = !state;
+  el.classList.toggle("gone", state === "gone");
+  document.querySelector("main").inert = !!state;
 }
 
 let redraw;

@@ -92,6 +92,33 @@ button:disabled { cursor: default }
 .wood { background-image: url("./wallpapers/wood.svg") }
 .plain, .photo { background: var(--wall) }
 .photo img { display: block; width: 100%; height: 100%; object-fit: cover }
+#cover {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 90px 20px 30px;
+  overflow: auto;
+  background: var(--wall);
+  text-align: center;
+}
+#cover img { width: 150px; border-radius: 50% }
+#cover strong { font-size: 38px; font-weight: 800; -webkit-text-stroke: .032em }
+#cover:not(.gone) > * { animation: appear .4s .25s both }
+#cover:not(.gone) > img { animation: appear .4s .25s both, tune 2.6s .25s ease-in-out infinite }
+#cover:not(.gone) > span { animation: appear .4s 6s both }
+#cover:not(.gone) :is(h1, p, a), #cover.gone :is(strong, span) { display: none }
+#cover h1 { font-size: clamp(32px, 5vw, 46px) }
+#cover p { max-width: 520px; font-size: 23px }
+#cover a { margin: 18px 0 0; width: auto; height: 74px; padding: 0 34px; border-radius: 20px; font-size: 27px }
+body:has(#cover.gone) header { position: relative; z-index: 7 }
+body:has(#cover.gone) #guide { visibility: hidden }
+@keyframes appear { from { opacity: 0 } }
+@keyframes tune { 0%, 100% { transform: rotate(-40deg) } 50% { transform: rotate(80deg) } }
+@media (prefers-reduced-motion: reduce) { #cover:not(.gone) > img { animation: none } }
 /* The guide dims everything except the control it is talking about, and never blocks a tap. */
 #guideRing {
   position: fixed;
