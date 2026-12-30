@@ -57,7 +57,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
 | `DELETE /api/messages/{id}` | studio | | 204 |
 | `GET /api/audio/{id}` | both | | audio bytes, correct content type, `Cache-Control: private` |
 | `PUT /api/broadcast` | studio; radio if nothing is planned | `{"starts_at_ms": 0, "title": "New Year"}` | Broadcast |
-| `DELETE /api/broadcast` | studio | | 204 |
+| `DELETE /api/broadcast` | studio; radio if the radio key started it | | 204 |
 | `PUT /api/wallpaper` | studio | `{"wallpaper": "marigold"}` | `{"wallpaper", "photo"}` |
 | `POST /api/wallpaper/photo` | studio | raw JPEG bytes | 201 `{"wallpaper": "photo", "photo": "id"}` |
 | `DELETE /api/wallpaper/photo` | studio | | 204, back to plain if the photo was showing |

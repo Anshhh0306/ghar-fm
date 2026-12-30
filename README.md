@@ -33,6 +33,7 @@ tunes itself to the same broadcast, in every city.
 - The keys never move: not during a broadcast, not when the family changes the wallpaper.
 - The family picks the wallpaper from the Studio, even their own photo, and every radio changes together.
 - Anyone with the radio link can add their voice, with no app or account. Only the Studio link can delete.
+- Anyone can step out of a family broadcast and back in. Whoever started it can stop it for everyone.
 - Everyone can hear the replies. Each one says who spoke, to whom, when, and which message it answers.
 - One language at a time. In Hindi, the demo family's names, relations and cities are in Hindi too.
 - On a laptop, the radio and the Studio each fit on one screen.
