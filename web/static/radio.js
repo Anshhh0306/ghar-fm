@@ -6,6 +6,7 @@ import { fireworks } from "./fireworks.js";
 import { Player } from "./player.js";
 import { ListeningHistory } from "./history.js";
 import { record } from "./recorder.js";
+import { drawCode, voiceDialog } from "./demo.js";
 import { bindKnob, neighbour, volumeStep } from "./controls.js";
 import { photoLoader, wallpaperName } from "./wallpaper.js";
 import { broadcastPhase, clockOffset, nearestStation, signalStrength, snap } from "./tuner.js";
@@ -17,7 +18,14 @@ const showPhoto = photoLoader(wall.querySelector("img"));
 const action = document.querySelector("#action");
 const notice = document.querySelector("#notice");
 const demoActions = document.querySelector("#demoActions");
+const demoNote = document.querySelector("#demo");
+const addVoice = document.querySelector("#addVoice");
+const dialFull = document.querySelector("#dialFull");
 const hear = document.querySelector("#hear");
+const phone = document.querySelector("#phone");
+const phoneDialog = document.querySelector("#phoneDialog");
+const hearTogether = document.querySelector("#hearTogether");
+const desktop = matchMedia("(min-width: 800px)");
 const second = document.querySelector("#second");
 const history = new ListeningHistory();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,11 +36,27 @@ let on = false, warm = false, live = false, interrupted = false;
 let countdown = 0, hushed = false, airing = false, closing = false, lastItem, lastCue;
 let startTimer, pendingClock;
 let demoKey, scheduling = false, lock, requestingLock = false;
+let adding = false, highlight = false, pendingStation;
 let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
 const now = () => Date.now() + offset;
 const celebrate = fireworks(root, now);
 const busy = () => ["recording", "loading", "sending"].includes(state);
 const stations = () => family?.stations || [];
+const voice = voiceDialog({
+  discard() {
+    engine.volume(level);
+    addVoice.focus();
+  },
+  again: () => beginRecording(true),
+  published({ family: updated, id }) {
+    receive(updated);
+    voice.close();
+    pendingStation = id;
+    engine.volume(level);
+    tick();
+    render();
+  }
+});
 
 function hint(title) {
   if (state === "recording") return t("speaking");
@@ -58,7 +82,7 @@ function render() {
   document.body.classList.toggle("countdown", !!countdown);
 
   if (warm && station && player.sounding && (!player.show || lastItem === player.sounding)
-      && !busy() && !interrupted && level && history.remember(player.sounding)) {
+      && !busy() && (!voice.active || live) && !interrupted && level && history.remember(player.sounding)) {
     view.stations(stations(), history);
   }
   const instruction = !family ? t(problem === "wrongKey" ? "badLink" : "loading")
@@ -69,7 +93,7 @@ function render() {
   const mode = state || (problem === "wrongKey" ? "badLink" : !on ? countdown ? "almost" : "on"
     : interrupted ? "resume" : station ? "speak" : "reply");
   const symbol = { on: "power", almost: "power", resume: "power", recording: "stop", sent: "done" }[mode] || "mic";
-  const label = t(mode, { name: station?.name });
+  const label = t(adding && mode === "recording" ? "stop" : mode, { name: station?.name });
   if (action.textContent !== label) {
     action.innerHTML = icon(symbol);
     const text = document.createElement("span");
@@ -80,9 +104,19 @@ function render() {
   action.classList.toggle("recording", mode === "recording");
   action.disabled = !family || ["loading", "sending", "sent"].includes(state);
   demoActions.hidden = !demoKey;
+  demoNote.hidden = !family?.demo;
   // Keep the cabinet in place when the demo controls disappear at zero.
-  demoActions.style.setProperty("visibility", airing ? "hidden" : "visible");
-  hear.disabled = busy() || scheduling;
+  demoActions.classList.toggle("airing", airing && !voice.active);
+  if (demoKey) {
+    const full = stations().length >= 12;
+    dialFull.hidden = !full;
+    if (full) addVoice.setAttribute("aria-describedby", "dialFull");
+    else addVoice.removeAttribute("aria-describedby");
+    addVoice.disabled = full || !!state || scheduling || !!pendingStation;
+    phone.disabled = busy();
+    hear.disabled = hearTogether.disabled = busy() || scheduling || airing;
+    hear.classList.toggle("accent", highlight);
+  }
   power.disabled = busy() || !!draft || !family;
   view.controls(station?.freq ?? freq, on, live || closing || busy() || !family);
   find("#softer").disabled = !family || busy() || !level;
@@ -118,7 +152,23 @@ function tick(force = false) {
   if (warm) {
     engine.bells(show, now);
     celebrate(phase.celebration, reduced.matches);
+    if (pendingStation && !live && !closing && !hushed && !player.show && !busy()) playAdded();
   }
+}
+
+function playAdded() {
+  const target = stations().find(s => s.id === pendingStation);
+  pendingStation = null;
+  if (!target) { feedback = "missing"; render(); return; }
+  // Keep the dial and the midnight key on one screen when a phone is tall enough.
+  if (innerHeight >= 760) hear.scrollIntoView({ block: "end" });
+  else window.scrollTo(0, 0);
+  root.classList.add("travelling");
+  setTimeout(() => root.classList.remove("travelling"), 650);
+  highlight = true;
+  feedback = "hearYourself";
+  player.reset();
+  tune(target.freq);
 }
 
 function updateBroadcast(show, { countdown: count, moment, cue, closing: greeting }, force) {
@@ -127,6 +177,7 @@ function updateBroadcast(show, { countdown: count, moment, cue, closing: greetin
   const changed = count !== countdown;
   if (!force && !changed && airing === !!moment && closing === (warm && greeting)
       && lastItem === item && lastCue === cue?.message_id) return;
+  const wasBroadcasting = airing || closing;
   countdown = count;
   airing = !!moment;
   if (changed && count && count <= 10 && on) engine.click(2);
@@ -136,6 +187,10 @@ function updateBroadcast(show, { countdown: count, moment, cue, closing: greetin
   hushed = warm && count > 0 && count <= 10 && !cue;
   live = warm && airing;
   closing = warm && greeting;
+  if (wasBroadcasting !== (airing || closing)) {
+    voice.broadcast(airing || closing);
+    if (voice.active) engine.volume(airing || closing ? level : 0);
+  }
   lastItem = item;
   lastCue = cue?.message_id;
   if (warm && cue) {
@@ -193,7 +248,7 @@ async function keepAwake() {
   finally { requestingLock = false; }
 }
 
-function activate() {
+function activate(silent = false) {
   if (!family || busy()) return false;
   if (on && !interrupted) return true;
   try {
@@ -203,7 +258,7 @@ function activate() {
       engine.context.onstatechange = soundState;
     }
     engine.unlock().then(() => { soundState(); if (live) tick(true); }).catch(soundState);
-    engine.volume(level);
+    engine.volume(silent ? 0 : level);
   } catch {
     feedback = "again";
     render();
@@ -213,7 +268,7 @@ function activate() {
   on = true;
   keepAwake();
   feedback = "";
-  engine.click();
+  if (!silent) engine.click();
   startTimer = setTimeout(() => {
     warm = true;
     station = null;
@@ -231,6 +286,7 @@ function turnOff() {
   lock?.release().catch(() => {});
   lock = null;
   feedback = state = "";
+  pendingStation = null;
   engine.signal(0, false);
   engine.bells(null, now);
   celebrate(null);
@@ -240,21 +296,34 @@ function turnOff() {
 }
 
 function recordFailed(message) {
+  adding = false;
   feedback = message;
   state = "";
   engine.volume(level);
   render();
 }
 
-async function beginReply() {
+async function beginRecording(forDial = false) {
+  if (forDial && !demoKey) return;
+  adding = forDial;
   feedback = "";
   state = "loading";
   engine.volume(0);
   render();
   try {
-    stopRecording = await record(clip => { draft = clip; send(); }, recordFailed);
+    stopRecording = await record(clip => {
+      if (!forDial) { draft = clip; send(); return; }
+      adding = false;
+      state = "";
+      if (!demoKey) { engine.volume(level); render(); return; }
+      voice.open(clip, demoKey, airing || closing);
+      if (airing || closing) engine.volume(level);
+      render();
+    }, recordFailed);
+    if (forDial && !demoKey) { stopRecording(); return; }
     state = "recording";
     render();
+    if (forDial) action.focus();
   } catch (e) { recordFailed(e.message); }
 }
 
@@ -297,16 +366,23 @@ async function send() {
 
 action.onclick = () => {
   if (state === "recording") {
-    state = "sending";
+    state = adding ? "loading" : "sending";
     render();
     stopRecording();
   } else if (draft) send();
   else if (!on || interrupted) activate();
-  else beginReply();
+  else beginRecording();
 };
 power.onclick = () => on ? turnOff() : activate();
-hear.onclick = async () => {
-  if (!demoKey || airing || !activate()) return;
+addVoice.onclick = () => {
+  if (!demoKey || state || stations().length >= 12 || !activate(true)) return;
+  beginRecording(true);
+};
+hear.onclick = hearTogether.onclick = async () => {
+  if (!demoKey || airing || scheduling || !activate()) return;
+  if (phoneDialog.open) phoneDialog.close();
+  window.scrollTo(0, 0);
+  highlight = false;
   scheduling = true;
   feedback = "";
   render();
@@ -320,12 +396,21 @@ hear.onclick = async () => {
   } catch (e) { feedback = e.message === "wrongKey" ? "again" : e.message; }
   finally { scheduling = false; render(); }
 };
+phone.onclick = () => {
+  if (!demoKey || !desktop.matches) return;
+  try { drawCode(document.querySelector("#qr"), second.href); }
+  catch { window.prompt(t("manualCopy"), second.href); return; }
+  phoneDialog.showModal();
+};
+phoneDialog.querySelector(".close").onclick = () => phoneDialog.close();
+desktop.addEventListener("change", () => { if (!desktop.matches) phoneDialog.close(); });
 document.querySelector("#copy").onclick = async event => {
+  if (!demoKey) return;
   const button = event.currentTarget;
   try {
     await navigator.clipboard.writeText(second.href);
     button.textContent = t("copied");
-    setTimeout(() => { button.textContent = t("copyRadio"); }, 2200);
+    setTimeout(() => { button.textContent = t("copyLink"); }, 2200);
   } catch { window.prompt(t("manualCopy"), second.href); }
 };
 
@@ -369,7 +454,22 @@ document.addEventListener("visibilitychange", wake);
 window.addEventListener("pageshow", wake);
 window.addEventListener("pagehide", () => { if (state === "recording") stopRecording(); });
 
+function clearDemo() {
+  demoKey = pendingStation = null;
+  highlight = false;
+  if (feedback === "hearYourself") feedback = "";
+  if (voice.active) {
+    voice.close();
+    engine.volume(level);
+  }
+  phoneDialog.close();
+  second.removeAttribute("href");
+  document.querySelector("#demoStudio").removeAttribute("href");
+}
+
 function receive(data) {
+  // A poll started before the voice upload can finish after its fresh read.
+  if (family && data.version < family.version) return;
   const first = !family;
   const prior = family?.broadcast;
   family = data;
@@ -377,6 +477,7 @@ function receive(data) {
   showPhoto(wall.className === "photo" ? data.photo : null);
   family.stations.sort((a,b) => a.freq - b.freq);
   view.stations(stations(), history);
+  if (!data.demo && demoKey) clearDemo();
   if (first) {
     const middle = nearestStation(98, stations());
     if (middle) freq = middle.freq + (middle.freq < 89 ? .95 : -.95);
@@ -385,7 +486,6 @@ function receive(data) {
       demoKey = data.demo && sessionStorage.getItem("demo:" + key());
       if (demoKey) {
         demo.href = link("studio", demoKey);
-        demo.hidden = false;
         second.href = link("radio", key());
       }
     } catch { /* Storage may be disabled. */ }
@@ -406,10 +506,9 @@ if (key()) {
       wall.className = "plain";
       showPhoto(null);
       station = null;
-      demoKey = null;
+      clearDemo();
       tick(true);
       view.stations([]);
-      document.querySelector("#demoStudio").hidden = true;
     }
     render();
   });

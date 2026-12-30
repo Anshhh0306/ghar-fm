@@ -50,8 +50,8 @@ export async function request(path, method = "GET", data, { etag, audio, photo, 
 export const audioBytes = async id => (await request("audio/" + pathId(id), "GET", undefined,
   { audio: true, timeout: 45000 })).value;
 
-export function sendClip(path, clip) {
-  return request(path + "?duration_ms=" + clip.duration, "POST", clip.blob, { timeout: 90000 });
+export function sendClip(path, clip, secret) {
+  return request(path + "?duration_ms=" + clip.duration, "POST", clip.blob, { timeout: 90000, secret });
 }
 
 export function watchFamily(role, receive, error) {

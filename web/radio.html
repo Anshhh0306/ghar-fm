@@ -25,12 +25,52 @@
       <button id="action" class="primary" aria-live="polite" disabled></button>
       <div class="hint"><div id="notice" role="status"></div></div>
       <div id="demoActions" hidden>
-        <button id="hear" data-t="hear" data-label="hearNow"></button>
-        <a class="key" id="second" target="_blank" rel="noopener" data-t="second" data-label="openSecond"></a>
-        <button id="copy" data-t="copyRadio" data-label="copyLink"></button>
-        <a class="key" id="demoStudio" data-t="studio" hidden></a>
+        <button id="addVoice" class="accent" data-t="addVoice"></button>
+        <button id="hear"><span data-t="hear"></span><span data-t="hearNow"></span></button>
+        <button id="phone" data-t="phone" aria-haspopup="dialog"></button>
+        <button id="copy" data-t="copyLink"></button>
+        <a class="key" id="demoStudio" data-t="studio"></a>
+        <p id="dialFull" data-t="dialFull" role="status" hidden></p>
       </div>
+      <p id="demo" data-t="demo" hidden></p>
     </div>
   </main>
+  <dialog id="voiceDialog" aria-labelledby="voiceTitle">
+    <form id="voiceForm">
+      <div class="dialogHead">
+        <h2 id="voiceTitle" data-t="who" tabindex="-1" autofocus></h2>
+        <button type="button" class="close" data-t="close"></button>
+      </div>
+      <audio preload="metadata"></audio>
+      <button type="button" id="preview" data-t="play"></button>
+      <label><span data-t="name"></span>
+        <input name="name" required maxlength="40" pattern=".*\S.*" autocomplete="name">
+      </label>
+      <div>
+        <label for="relation" data-t="whoToDadi"></label>
+        <div id="relations">
+          <button type="button" data-t="son"></button>
+          <button type="button" data-t="daughter"></button>
+          <button type="button" data-t="grandchild"></button>
+          <button type="button" data-t="friend"></button>
+        </div>
+        <input id="relation" name="relation" maxlength="60">
+      </div>
+      <p role="alert"></p>
+      <button type="submit" class="accent" data-t="putMeOn"></button>
+      <button type="button" id="again" data-t="recordAgain"></button>
+    </form>
+  </dialog>
+  <dialog id="phoneDialog" aria-labelledby="scanTitle">
+    <div class="dialogHead">
+      <h2 id="scanTitle" data-t="scan"></h2>
+      <button type="button" class="close" data-t="close"></button>
+    </div>
+    <svg id="qr" aria-hidden="true"><path></path></svg>
+    <p data-t="tapOn"></p>
+    <p data-t="listenTogether"></p>
+    <button id="hearTogether" class="accent" data-t="hearNow"></button>
+    <a id="second" target="_blank" rel="noopener" data-t="openSecond"></a>
+  </dialog>
 </body>
 </html>
