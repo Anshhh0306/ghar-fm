@@ -13,6 +13,8 @@ const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFie
 const cards = new Map();
 let family, refresh, opened, issue = "", note = "", noteTimer;
 let active, endRecording, leaving = false;
+// A guide waits until the link is known to work.
+let greet = !!key();
 const clips = clipPlayer(tell);
 
 function notice() {
@@ -263,6 +265,8 @@ function open(radioKey) {
     family = data;
     cover("");
     render();
+    if (greet) tour.open();
+    greet = false;
   }, message => {
     issue = message;
     if (message === "wrongKey") {
@@ -339,6 +343,6 @@ if (key()) open(history.state?.radioKey);
 else {
   $("#welcome").hidden = false;
   cover("");
+  tour.open();
 }
-tour.open();
 setInterval(() => { if (family?.broadcast) renderShow(); }, 3000);
