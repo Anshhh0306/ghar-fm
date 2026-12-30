@@ -82,3 +82,18 @@ test("the last minute, first cue, gaps and six-second greeting follow server tim
   assert.equal(at(8499).closing, true);
   assert.equal(at(8500).closing, false);
 });
+
+test("fireworks follow the two six-second windows, even on a short show", () => {
+  const show = { starts_at_ms: 1000, ends_at_ms: 20000, items: [] };
+  const at = time => broadcastPhase(show, time).celebration;
+  assert.equal(broadcastPhase(null, 0).celebration, null);
+  assert.equal(at(999), null);
+  assert.equal(at(1000), 1000);
+  assert.equal(at(6999), 1000);
+  assert.equal(at(7000), null);
+  assert.equal(at(20000), 20000);
+  assert.equal(at(25999), 20000);
+  assert.equal(at(26000), null);
+  show.ends_at_ms = 1500;
+  assert.equal(at(1500), 1500);
+});

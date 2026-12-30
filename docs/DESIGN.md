@@ -69,7 +69,7 @@ knurled edge and an indicator, and turns with a little inertia.
 - Power on: lamp flickers once, the dial warms up over about 900 ms, then the eye opens.
 - Tuning: needle, eye and sound all come from the same signal-strength number, so they always agree.
 - Voice: the cloth and the lamp breathe very slightly with the loudness.
-- Broadcast: at zero, soft fireworks light the room from outside the window, reflected on the glass.
+- Broadcast: at zero a bell rings alone and fireworks fill the screen for six seconds, then the first voice. They return with a rising bell phrase at the end.
 - Nothing else moves. With `prefers-reduced-motion`, keep state changes and drop the flicker, breathing and fireworks.
 
 ## Sound

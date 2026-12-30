@@ -30,6 +30,7 @@ Role = Literal["radio", "studio"]
 
 DEMO_TTL_MS = 24 * 60 * 60 * 1000
 BROADCAST_GAP_MS = 1200
+BROADCAST_LEAD_MS = 2500  # The midnight bell rings alone before the first voice.
 MIN_FREQ_TENTHS = 880
 MAX_FREQ_TENTHS = 1080
 MIN_FREQ_GAP_TENTHS = 12
@@ -702,7 +703,7 @@ def put_broadcast(
         ).fetchall()
 
         items: list[dict[str, Any]] = []
-        offset_ms = 0
+        offset_ms = BROADCAST_LEAD_MS
         for station in station_rows:
             msg = conn.execute(
                 """

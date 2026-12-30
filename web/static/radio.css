@@ -7,7 +7,7 @@ body {
   isolation: isolate;
   background: radial-gradient(ellipse at 50% 58%, #573221 0%, #271913 46%, var(--room) 73%, #0d0a09);
 }
-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0 18px; overflow: clip }
+main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0 18px; overflow-x: clip }
 body::before {
   content: "";
   position: fixed;
@@ -326,8 +326,9 @@ body::before {
 }
 .countdown .identity h1 {
   margin: 0;
-  line-height: 1;
-  font-size: 13cqw;
+  line-height: .67;
+  font-size: 21cqw;
+  overflow: visible;
   color: var(--lamp);
   text-shadow: 0 2px 3px #240900, 0 0 .23em #ff83005e;
 }
@@ -463,13 +464,19 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
 .live .scale::after { opacity: .65 }
 .beat :is(.eye,.scale)::after { animation: beat .52s ease-out }
 @keyframes beat { 0%, 100% { opacity: 0 } 18% { opacity: .85 } }
-.fireworks::after, .fireworks .dial::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(circle at 9% 10%, #ffb54485, transparent 36%), radial-gradient(circle at 86% 63%, #ffeac660, transparent 34%);
-  animation: flash 2.6s ease-out both;
+.fireworks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none }
+.cabinet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  color: var(--flash, var(--lamp));
+  box-shadow: inset 0 5px 14px, 0 -6px 42px;
+  opacity: 0;
+  transition: opacity .5s ease-out;
 }
-.fireworks::after { position: fixed; z-index: -1 }
-@keyframes flash { 0%, 40%, 100% { opacity: 0 } 7%, 52% { opacity: .92 } 22%, 78% { opacity: .32 } }
+.burst .cabinet::before { opacity: .58; transition-duration: .065s }
 .landing { --width: min(80vw, 96vh, 940px) }
 .landing main > h1 { text-align: center; margin: 5vh .6em 0; font-size: clamp(32px,4.7vh,58px); z-index: 1 }
 .landing .actions { margin-top: 24px; display: flex; gap: 20px; justify-content: center }
@@ -509,8 +516,10 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
   .readout { grid-area: 2 / 1; width: 74%; padding: 0 }
   .identity h1 { margin: 0; font-size: max(40px, 11cqw) }
   .frequency, .identity p { font-size: 18px; line-height: 1.2 }
-  .countdown .identity h1 { font-size: clamp(68px, 22cqw, 86px) }
-  .countdown .identity p, .live .identity p { -webkit-line-clamp: 1 }
+  .countdown .readout { container-type: size }
+  .countdown .identity { display: flex; align-items: center }
+  .countdown .identity h1 { flex: 0 0 73%; text-align: center; font-size: min(66cqw, 121cqh) }
+  .live .identity p { -webkit-line-clamp: 1 }
   .live .identity h1.long { font-size: 27px }
   .speaker { grid-area: 3 / 1 }
   .slats { display: none }
@@ -558,5 +567,6 @@ button svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; st
 }
 @media (prefers-reduced-motion: reduce) {
   body::before, #action, #set *, #set *::after, #set::after { transition: none; animation: none }
-  .fireworks::after, .fireworks .dial::after { display: none }
+  .cabinet::before { transition: opacity 1.6s ease-in-out }
+  .glow .cabinet::before { opacity: .48 }
 }

@@ -28,6 +28,52 @@ function noise(context) {
   return source;
 }
 
+// A low hum, a slightly split prime (the slow beating of bronze), then
+// progressively shorter upper modes. Each row is ratio, level and decay.
+const modes = [
+  [.501, .57, .96], [1, 1, 1], [1.004, .35, .81], [1.197, .34, .63],
+  [1.506, .19, .54], [2.013, .5, .52], [2.026, .19, .4], [2.74, .35, .46],
+  [4.18, .28, .32], [5.43, .24, .18], [7.16, .17, .09]
+];
+
+export function bellSamples(closing, rate = 24000) {
+  const samples = new Float32Array(rate * (closing ? 6 : 5));
+  function strike(start, steps, level, sustain) {
+    const pitch = 293.665 * 2 ** (steps / 12);
+    const first = Math.round(start * rate);
+    const end = Math.min(samples.length, first + Math.round(6 * sustain * rate));
+    for (const [ratio, weight, decay] of modes) {
+      // A damped sine by recurrence keeps synthesis out of the audio thread.
+      const angle = 2 * Math.PI * pitch * ratio / rate;
+      const fall = Math.exp(-1 / (decay * sustain * rate));
+      const a = 2 * fall * Math.cos(angle), b = fall * fall;
+      const attack = rate * (ratio < 2 ? .028 : .009);
+      let x = 0, prev = -Math.sin(angle) * weight * level;
+      for (let i = first; i < end; i++) {
+        const envelope = Math.min(1, (i - first) / attack, (end - 1 - i) / (.32 * rate));
+        samples[i] += x * envelope * (2 - envelope);
+        const next = a * x - b * prev;
+        prev = x;
+        x = next;
+      }
+    }
+  }
+  if (!closing) strike(0, 0, .11, 1);
+  else {
+    // D major pentatonic, with a little space before the chord opens out.
+    strike(0, -5, .117, .6);
+    strike(.64, 0, .108, .57);
+    strike(1.09, 2, .086, .48);
+    strike(1.47, 4, .102, .55);
+    strike(2.19, 7, .092, .54);
+    strike(3.03, -12, .085, .66);
+    strike(3.06, -5, .064, .62);
+    strike(3.10, 4, .057, .58);
+    strike(3.16, 12, .054, .55);
+  }
+  return samples;
+}
+
 export class Engine {
   constructor() {
     const ctx = this.context = new AudioContext();
@@ -80,6 +126,42 @@ export class Engine {
   }
 
   volume(value) { this.adjust(this.master.gain, value / 100, .018); }
+
+  bells(show, now) {
+    this.ring("opening", show?.starts_at_ms, now);
+    this.ring("closing", show?.ends_at_ms, now);
+  }
+
+  ring(name, at, now) {
+    const ctx = this.context;
+    const closing = name === "closing";
+    const elapsed = (now() - at) / 1000;
+    const due = elapsed >= -.35 && elapsed < (closing ? 6 : 5) && ctx.state === "running";
+    const old = this[name];
+    if (old) {
+      if (due && Math.abs(ctx.currentTime - elapsed - old.start) < .05) return;
+      old.gain.gain.setTargetAtTime(0, ctx.currentTime, .003);
+      old.source.stop(ctx.currentTime + .018);
+      this[name] = null;
+    }
+    if (!due) return;
+    const samples = bellSamples(closing);
+    const buffer = ctx.createBuffer(1, samples.length, 24000);
+    buffer.getChannelData(0).set(samples);
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer;
+    connect(source, gain, this.master);
+    // Seek after synthesis, just as the player does after decoding a voice.
+    const position = (now() - at) / 1000;
+    if (position >= buffer.duration) return;
+    const start = ctx.currentTime - position;
+    if (position > 0) {
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(1, ctx.currentTime, .004);
+    }
+    source.start(Math.max(ctx.currentTime, start), Math.max(0, position));
+    this[name] = { start, source, gain };
+  }
 
   click(level = 1) {
     const ctx = this.context;

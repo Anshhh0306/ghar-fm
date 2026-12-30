@@ -71,7 +71,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
 - Messages are newest first. `freq` is assigned by the server: 88.0-108.0 MHz, one decimal, at least
   1.2 MHz between stations. At most 12 stations per family.
 - Broadcast items: the newest message of each station in frequency order, 1200 ms of gap between them,
-  first offset 0. No messages gives 409. Deleting a message or station that is in the playlist removes
+  first offset 2500 ms so the opening bell rings alone. No messages gives 409. Deleting a message or station that is in the playlist removes
   the broadcast.
 
 ## Limits and safety

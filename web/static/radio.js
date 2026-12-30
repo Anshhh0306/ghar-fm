@@ -2,6 +2,7 @@ import { key, link, request, sendClip, watchFamily } from "./api.js";
 import { broadcastTitle, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
+import { fireworks } from "./fireworks.js";
 import { Player } from "./player.js";
 import { ListeningHistory } from "./history.js";
 import { record } from "./recorder.js";
@@ -26,12 +27,13 @@ let startTimer, frame, pendingClock, lastPulse = 0;
 let demoKey, scheduling = false, lock, requestingLock = false;
 let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
 const now = () => Date.now() + offset;
+const celebrate = fireworks(root, now);
 const busy = () => ["recording", "loading", "sending"].includes(state);
 const stations = () => family?.stations || [];
 
 function render() {
   const show = family?.broadcast;
-  const title = show && broadcastTitle(show.title, closing);
+  const title = show && broadcastTitle(show.title, !countdown);
   const headline = countdown ? String(countdown) : closing || (live && !station) ? title : "";
   document.body.classList.toggle("countdown", !!countdown);
   root.classList.toggle("live", live);
@@ -97,8 +99,15 @@ function tune(value) {
 
 function tick(force = false) {
   const show = family?.broadcast;
-  const time = now();
-  const { countdown: count, moment, cue, closing: greeting } = broadcastPhase(show, time);
+  const phase = broadcastPhase(show, now());
+  updateBroadcast(show, phase, force);
+  if (warm) {
+    engine.bells(show, now);
+    celebrate(phase.celebration, reduced.matches);
+  }
+}
+
+function updateBroadcast(show, { countdown: count, moment, cue, closing: greeting }, force) {
   const item = moment?.item?.message_id;
   const changed = count !== countdown;
   if (!force && !changed && airing === !!moment && closing === (warm && greeting)
@@ -113,10 +122,6 @@ function tick(force = false) {
     }
   }
   if (warm && count && show.items[0] && (count % 10 === 0 || force)) player.preload(show.items[0].message_id);
-  if (warm && airing && !live && time - show.starts_at_ms < 1500 && !reduced.matches) {
-    root.classList.add("fireworks");
-    setTimeout(() => root.classList.remove("fireworks"), 2800);
-  }
   const wasClosing = closing || hushed;
   // The last ten seconds fall silent so only the ticks lead into the first voice.
   hushed = warm && count > 0 && count <= 10 && !cue;
@@ -235,6 +240,8 @@ function turnOff() {
   lock = null;
   feedback = state = "";
   engine.signal(0, false);
+  engine.bells(null, now);
+  celebrate(null);
   engine.click();
   player.reset();
   root.classList.remove("lit", "warming");

@@ -63,18 +63,18 @@ def test_broadcast_playlist_ordering_gaps_freeze_and_removal(app_ctx) -> None:
         assert bc == {
             "title": "New Year",
             "starts_at_ms": 10_000,
-            "ends_at_ms": 10_000 + 9500 + 1200 + 5000,
+            "ends_at_ms": 10_000 + 2500 + 9500 + 1200 + 5000,
             "items": [
                 {
                     "message_id": m1_new["id"],
                     "station_id": first_station["id"],
-                    "offset_ms": 0,
+                    "offset_ms": 2500,
                     "duration_ms": 9500,
                 },
                 {
                     "message_id": m3["id"],
                     "station_id": last_station["id"],
-                    "offset_ms": 9500 + 1200,
+                    "offset_ms": 2500 + 9500 + 1200,
                     "duration_ms": 5000,
                 },
             ],
