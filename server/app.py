@@ -522,7 +522,7 @@ def create_app(
             title=title,
             starts_at_ms=starts_at_ms,
             now_ms=now_ms,
-            may_replace=auth.role == "studio",
+            from_radio=auth.role == "radio",
         )
         return JSONResponse(status_code=200, content=broadcast)
 
@@ -533,8 +533,9 @@ def create_app(
         conn: sqlite3.Connection = Depends(_get_db),
     ) -> Response:
         auth = families.authenticate(conn, x_ghar_key, request.app.state.now_ms())
-        families.require_role(auth, "studio")
-        families.delete_broadcast(conn, family_id=auth.family_id)
+        families.delete_broadcast(
+            conn, family_id=auth.family_id, from_radio=auth.role == "radio"
+        )
         return Response(status_code=204)
 
     @application.put("/api/wallpaper")

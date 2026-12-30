@@ -163,7 +163,10 @@ def test_radio_key_adds_a_voice_and_starts_a_show(client: TestClient) -> None:
     upload_message(client, radio_key, station["id"])
 
     show = {"starts_at_ms": 0, "title": "Family time"}
-    assert client.put("/api/broadcast", headers=headers, json=show).status_code == 200
+    for _ in range(2):  # It may stop the show it started, then start another.
+        assert client.put("/api/broadcast", headers=headers, json=show).status_code == 200
+        assert client.delete("/api/broadcast", headers=headers).status_code == 204
+    assert client.get("/api/family", headers=headers).json()["broadcast"] is None
     stations = client.get("/api/family", headers=headers).json()["stations"]
     assert [(s["name"], len(s["messages"])) for s in stations] == [("Meera", 1)]
 

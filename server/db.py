@@ -48,7 +48,8 @@ CREATE TABLE IF NOT EXISTS broadcasts (
     title TEXT NOT NULL,
     starts_at_ms INTEGER NOT NULL,
     ends_at_ms INTEGER NOT NULL,
-    created_at_ms INTEGER NOT NULL
+    created_at_ms INTEGER NOT NULL,
+    from_radio INTEGER NOT NULL DEFAULT 0  -- started with the radio key, which may then stop it
 );
 
 CREATE TABLE IF NOT EXISTS broadcast_items (
@@ -104,6 +105,13 @@ def init_db(db_path: Path, audio_dir: Path) -> None:
             conn.execute("ALTER TABLE messages ADD COLUMN reply_by TEXT")
         if "reply_about_ms" not in columns:
             conn.execute("ALTER TABLE messages ADD COLUMN reply_about_ms INTEGER")
+        columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(broadcasts)").fetchall()
+        }
+        if "from_radio" not in columns:
+            conn.execute(
+                "ALTER TABLE broadcasts ADD COLUMN from_radio INTEGER NOT NULL DEFAULT 0"
+            )
     finally:
         conn.close()
 

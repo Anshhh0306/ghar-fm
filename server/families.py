@@ -728,14 +728,14 @@ def put_broadcast(
     title: str,
     starts_at_ms: int,
     now_ms: int,
-    may_replace: bool = True,
+    from_radio: bool = False,
 ) -> dict[str, Any]:
     with transaction(conn):
         planned = conn.execute(
             "SELECT 1 FROM broadcasts WHERE family_id = ? AND ends_at_ms > ?",
             (family_id, now_ms),
         ).fetchone()
-        if planned is not None and not may_replace:
+        if planned is not None and from_radio:
             raise ApiError(403, "forbidden", "Replacing a planned show requires the studio key.")
         station_rows = conn.execute(
             """
@@ -785,10 +785,10 @@ def put_broadcast(
         conn.execute(
             """
             INSERT INTO broadcasts (
-                family_id, title, starts_at_ms, ends_at_ms, created_at_ms
-            ) VALUES (?, ?, ?, ?, ?)
+                family_id, title, starts_at_ms, ends_at_ms, created_at_ms, from_radio
+            ) VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (family_id, title, starts_at_ms, ends_at_ms, now_ms),
+            (family_id, title, starts_at_ms, ends_at_ms, now_ms, from_radio),
         )
         conn.executemany(
             """
@@ -821,8 +821,15 @@ def put_broadcast(
     }
 
 
-def delete_broadcast(conn: sqlite3.Connection, *, family_id: str) -> None:
+def delete_broadcast(
+    conn: sqlite3.Connection, *, family_id: str, from_radio: bool = False
+) -> None:
     with transaction(conn):
+        planned = conn.execute(
+            "SELECT from_radio FROM broadcasts WHERE family_id = ?", (family_id,)
+        ).fetchone()
+        if from_radio and planned is not None and not planned["from_radio"]:
+            raise ApiError(403, "forbidden", "Cancelling a planned show requires the studio key.")
         cur = conn.execute(
             "DELETE FROM broadcasts WHERE family_id = ?",
             (family_id,),
