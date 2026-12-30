@@ -125,7 +125,7 @@ body { --width: 490px; --gap: clamp(12px, 100svh - 778px, 66px) }
   margin: 16px auto 0;
   text-align: center;
 }
-#demoActions.airing:not(:focus-within) { visibility: hidden }
+#demoActions.airing > :not(#hear, :focus) { visibility: hidden }
 #demoActions > * { padding: 6px; overflow-wrap: anywhere }
 #demoStudio { grid-column: 1/-1 }
 #demoActions p, #demo {
@@ -138,11 +138,25 @@ body { --width: 490px; --gap: clamp(12px, 100svh - 778px, 66px) }
   text-align: center;
 }
 #demo { margin-top: 16px }
+/* On a phone the way out of a show stays in view, between the name and the language. */
+@media (min-width: 350px) and (max-width: 799px) and (min-height: 541px) {
+  #hear.showing { position: absolute; top: 8px; left: 138px; right: 84px; height: 46px; min-height: 0; padding: 0 4px; font-size: 18px; box-shadow: none }
+  :lang(hi) #hear.showing { left: 136px; right: 122px }
+}
+@media (min-width: 520px) and (max-width: 799px) and (min-height: 541px) {
+  #hear.showing, :lang(hi) #hear.showing { left: calc(50% - 95px); right: auto; width: 190px }
+}
+@media (min-width: 740px) and (max-width: 799px) and (min-height: 541px) {
+  #hear.showing { top: 22px }
+}
+@media (min-width: 740px) and (max-height: 540px) {
+  #hear.showing { position: absolute; top: 3px; left: calc(50% - 130px); width: 260px; height: 40px; min-height: 0; font-size: 18px; box-shadow: none }
+}
 #addVoice, #hear, dialog .accent { min-height: 68px; font-size: 23px; font-weight: 800; -webkit-text-stroke: .032em }
 .accent { background: var(--knob); color: white; box-shadow: 0 6px var(--knob-edge) }
 .accent:enabled:active { box-shadow: none }
 #demoActions button:disabled, dialog button:disabled { background: var(--edge); color: var(--ink); box-shadow: none }
-#phone, #hear [data-t="hearNow"] { display: none }
+#phone, #hear [data-t="hearNow"], #hear.showing [data-t] { display: none }
 dialog {
   width: min(100%, 540px);
   max-width: 100%;

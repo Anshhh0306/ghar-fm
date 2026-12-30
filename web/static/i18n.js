@@ -69,6 +69,8 @@ const copy = {
   refreshAgain: ["Your voice is saved. Try again to load the dial.", "आपकी आवाज़ जुड़ गई है। रेडियो पर सुनने के लिए फिर कोशिश कीजिए।"],
   dialFull: ["All 12 stations are taken. Remove one in Studio to add your voice.", "सभी 12 स्टेशन भर गए हैं। अपनी आवाज़ जोड़ने के लिए स्टूडियो में एक स्टेशन हटाइए।"],
   hearYourself: ["Now hear yourself with everyone", "अब सबके साथ अपनी आवाज़ सुनिए"],
+  stopAll: ["Stop for everyone", "सबके लिए रोकिए"],
+  stopHere: ["Stop on this radio", "यहाँ रोकिए"],
   hear: ["Hear everyone together", "सबको एक साथ सुनिए"],
   hearNow: ["Hear the whole family together", "पूरे परिवार को एक साथ सुनिए"],
   phone: ["Use your phone as a second radio", "अपने फ़ोन को दूसरा रेडियो बनाइए"],

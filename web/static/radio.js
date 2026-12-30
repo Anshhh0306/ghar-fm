@@ -37,6 +37,8 @@ let freq = 98, level = 70, offset = 0;
 let on = false, warm = false, live = false, interrupted = false;
 let countdown = 0, hushed = false, airing = false, closing = false, lastItem, lastCue;
 let startTimer, pendingClock;
+// The show this radio started, and the one it walked out of, by start time.
+let started, left;
 let studioKey, scheduling = false, lock, requestingLock = false;
 let adding = false, highlight = false, pendingStation;
 let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
@@ -122,7 +124,12 @@ function render() {
     addVoice.disabled = full || !!state || scheduling || !!pendingStation;
     phone.disabled = busy();
     // Only the Studio key may replace a planned show.
-    hear.disabled = hearTogether.disabled = busy() || scheduling || airing || (!studioKey && family.broadcast?.ends_at_ms > now());
+    const showing = !!countdown || airing;
+    const locked = busy() || scheduling || (!studioKey && family.broadcast?.ends_at_ms > now() && !walkedOut());
+    hear.disabled = showing ? scheduling : locked;
+    hearTogether.disabled = showing || locked;
+    hear.classList.toggle("showing", showing);
+    document.querySelector("#stopShow").textContent = showing ? t(family.broadcast?.starts_at_ms === started ? "stopAll" : "stopHere") : "";
     hear.classList.toggle("accent", highlight);
   }
   power.disabled = busy() || !!draft || !family;
@@ -153,8 +160,10 @@ function tune(value) {
   render();
 }
 
+const walkedOut = () => family?.broadcast?.ends_at_ms > now() && family.broadcast.starts_at_ms === left;
+
 function tick(force = false) {
-  const show = family?.broadcast;
+  const show = walkedOut() ? null : family?.broadcast;
   const phase = broadcastPhase(show, now());
   const festive = isNewYear(show?.title);
   phase.closing &&= festive;
@@ -393,8 +402,27 @@ addVoice.onclick = () => {
   if (!family || state || stations().length >= 12 || !activate(true)) return;
   beginRecording(true);
 };
-hear.onclick = hearTogether.onclick = async () => {
-  if (!family || airing || scheduling) return;
+async function stopShow() {
+  const show = family.broadcast;
+  if (show.starts_at_ms === started) {
+    scheduling = true;
+    render();
+    try {
+      await request("broadcast", "DELETE", undefined, { secret: studioKey ?? key() });
+      if (family) family.broadcast = null;
+    } catch (e) { feedback = e.message === "wrongKey" ? "again" : e.message; return; }
+    finally { scheduling = false; render(); }
+  }
+  left = show.starts_at_ms;  // A poll already on its way may still bring the stopped show back.
+  tick(true);
+}
+async function startShow() {
+  if (!family || countdown || airing || scheduling) return;
+  if (walkedOut()) {
+    left = null;
+    if (activate()) tick(true);
+    return;
+  }
   const planned = family.broadcast?.starts_at_ms > now() + 60000;
   if (planned && !window.confirm(t("replaceShow", { title: broadcastTitle(family.broadcast.title) }))) return;
   if (!activate()) return;
@@ -407,13 +435,16 @@ hear.onclick = hearTogether.onclick = async () => {
   try {
     const data = { title: t(family.demo ? "newYear" : "familyTime"), starts_at_ms: Math.round(now() + 12000) };
     const { value } = await request("broadcast", "PUT", data, { secret: studioKey ?? key() });
+    started = value.starts_at_ms;
     if (family) {
       family.broadcast = value;
       tick(true);
     }
   } catch (e) { feedback = e.message === "wrongKey" ? "again" : e.message; }
   finally { scheduling = false; render(); }
-};
+}
+hear.onclick = () => countdown || airing ? stopShow() : startShow();
+hearTogether.onclick = startShow;
 phone.onclick = () => {
   if (!family || !desktop.matches) return;
   try { drawCode(document.querySelector("#qr"), second.href); }
