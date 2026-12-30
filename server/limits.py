@@ -4,6 +4,7 @@ from collections import deque
 from collections.abc import Callable
 import math
 import os
+import re
 import threading
 import time
 import unicodedata
@@ -114,6 +115,13 @@ def validate_text(
 
 def validate_name(value: object, field: str = "name") -> str:
     return validate_text(value, field=field, min_len=1, max_len=MAX_NAME_LEN)
+
+
+def validate_key(value: object) -> str:
+    # The same shape as secrets.token_urlsafe(24): 192 random bits.
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", value):
+        raise ApiError(400, "bad_request", "key must be 32 URL-safe characters.")
+    return value
 
 
 def validate_relation(value: object) -> str:

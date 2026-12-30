@@ -9,7 +9,7 @@ from pathlib import Path
 import sqlite3
 import threading
 import time
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import unquote
 
 from fastapi import Depends, FastAPI, Header, Query, Request, Response
@@ -32,6 +32,7 @@ from server.limits import (
     RateLimiter,
     client_ip,
     validate_duration_ms,
+    validate_key,
     validate_name,
     validate_relation,
     validate_starts_at_ms,
@@ -330,6 +331,22 @@ def create_app(
             return Response(status_code=304, headers=headers)
         payload = families.get_family(conn, auth)
         return JSONResponse(content=payload, headers=headers)
+
+    @application.put("/api/links/{role}", status_code=204)
+    async def api_replace_link(
+        role: Literal["radio", "studio"],
+        request: Request,
+        x_ghar_key: str | None = Header(default=None),
+        conn: sqlite3.Connection = Depends(_get_db),
+    ) -> Response:
+        auth = families.authenticate(conn, x_ghar_key, request.app.state.now_ms())
+        families.require_role(auth, "studio")
+        body = await _read_json_object(request)
+        # The browser picks the key, so a lost answer never locks a family out.
+        families.replace_key(
+            conn, family_id=auth.family_id, role=role, key=validate_key(body.get("key"))
+        )
+        return Response(status_code=204)
 
     @application.post("/api/stations", status_code=201)
     async def api_create_station(

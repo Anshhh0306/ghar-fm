@@ -95,6 +95,22 @@ def require_role(auth: AuthContext, required: Role) -> None:
         )
 
 
+def replace_key(conn: sqlite3.Connection, *, family_id: str, role: Role, key: str) -> None:
+    key_hash = hash_key(key)
+    with transaction(conn):
+        taken = conn.execute(
+            "SELECT 1 FROM families WHERE radio_key_hash = ? OR studio_key_hash = ?",
+            (key_hash, key_hash),
+        ).fetchone()
+        if taken is not None:
+            raise ApiError(409, "key_taken", "Choose another key.")
+        column = "radio_key_hash" if role == "radio" else "studio_key_hash"
+        conn.execute(
+            f"UPDATE families SET {column} = ?, version = version + 1 WHERE id = ?",
+            (key_hash, family_id),
+        )
+
+
 def allocate_frequency_tenths(
     family_id: str,
     existing_tenths: list[int],

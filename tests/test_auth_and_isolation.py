@@ -171,6 +171,40 @@ def test_radio_key_adds_a_voice_and_starts_a_show(client: TestClient) -> None:
     assert [(s["name"], len(s["messages"])) for s in stations] == [("Meera", 1)]
 
 
+def test_new_links_kill_the_old_ones_and_keep_the_family(client: TestClient) -> None:
+    radio_key, studio_key = create_family(client, "Sharma")
+    other_radio, _ = create_family(client, "Verma")
+    upload_message(client, studio_key, create_station(client, studio_key)["id"])
+
+    def swap(role: str, new_key: object, using: str) -> int:
+        return client.put(
+            f"/api/links/{role}", headers=auth_headers(using), json={"key": new_key}
+        ).status_code
+
+    def role_of(key: str) -> str | None:
+        seen = client.get("/api/family", headers=auth_headers(key))
+        return seen.json()["role"] if seen.status_code == 200 else None
+
+    new_radio, new_studio = "r" * 32, "s" * 32
+    assert swap("radio", new_radio, radio_key) == 403
+    assert swap("owner", new_radio, studio_key) == 400
+    for bad in ("short", "x" * 31 + "/", None):
+        assert swap("radio", bad, studio_key) == 400
+    for taken in (other_radio, radio_key, studio_key):
+        assert swap("radio", taken, studio_key) == 409
+    assert role_of(radio_key) == "radio"
+
+    assert swap("radio", new_radio, studio_key) == 204
+    assert [role_of(k) for k in (radio_key, new_radio, studio_key)] == [None, "radio", "studio"]
+    assert swap("studio", new_studio, studio_key) == 204
+    assert [role_of(k) for k in (studio_key, new_studio, new_radio)] == [None, "studio", "radio"]
+    assert swap("radio", radio_key, studio_key) == 401
+    assert role_of(other_radio) == "radio"
+
+    fam = client.get("/api/family", headers=auth_headers(new_radio)).json()
+    assert fam["name"] == "Sharma" and len(fam["stations"][0]["messages"]) == 1
+
+
 def test_cross_family_isolation_returns_404_never_403(
     client: TestClient,
 ) -> None:
