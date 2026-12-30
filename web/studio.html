@@ -30,55 +30,63 @@
     </section>
     <div id="desk" hidden>
       <section class="mast">
-        <p data-t="studio"></p>
-        <h1 id="heading"></h1>
-        <p id="demo" data-t="demo" hidden></p>
-      </section>
-      <section id="links">
-        <h2 data-t="links"></h2>
-        <p data-t="private"></p>
-        <div id="listener" hidden>
-          <label for="radioURL" data-t="radioLink"></label>
-          <div class="copy">
-            <input id="radioURL" readonly>
-            <button data-copy="radioURL" data-t="copy"></button>
-          </div>
-          <div class="links">
-            <a id="openRadio" target="_blank" rel="noopener" data-t="openRadio"></a>
-            <a id="share" target="_blank" rel="noopener noreferrer" data-t="share"></a>
-          </div>
+        <div>
+          <p><span data-t="studio"></span> <span id="demo" data-t="demo" hidden></span></p>
+          <h1 id="heading"></h1>
         </div>
-        <label for="studioURL" data-t="studioLink"></label>
-        <div class="copy">
-          <input id="studioURL" readonly>
-          <button data-copy="studioURL" data-t="copy"></button>
-        </div>
-      </section>
-      <section id="wallpaper">
-        <h2 id="wallTitle" data-t="wallpaper"></h2>
-        <fieldset id="wallFields" aria-labelledby="wallTitle">
-          <div role="radiogroup" aria-labelledby="wallTitle" id="choices"></div>
-          <input type="file" id="photoFile" accept="image/*" hidden>
-          <div id="photoControls" hidden>
-            <button id="changePhoto" data-t="changePhoto"></button>
-            <button id="removePhoto" class="remove" data-t="removePhoto"></button>
+        <details id="links" class="menu" name="menu">
+          <summary data-t="links"></summary>
+          <div class="panel">
+            <p data-t="private"></p>
+            <div id="listener" hidden>
+              <label for="radioURL" data-t="radioLink"></label>
+              <div class="copy">
+                <input id="radioURL" readonly>
+                <button data-copy="radioURL" data-t="copy"></button>
+              </div>
+              <div class="links">
+                <a id="openRadio" target="_blank" rel="noopener" data-t="openRadio"></a>
+                <a id="share" target="_blank" rel="noopener noreferrer" data-t="share"></a>
+              </div>
+            </div>
+            <label for="studioURL" data-t="studioLink"></label>
+            <div class="copy">
+              <input id="studioURL" readonly>
+              <button data-copy="studioURL" data-t="copy"></button>
+            </div>
           </div>
-        </fieldset>
-        <p data-t="wallHint"></p>
+        </details>
+        <details id="wallpaper" class="menu" name="menu">
+          <summary id="wallTitle" data-t="wallpaper"></summary>
+          <div class="panel">
+            <fieldset id="wallFields" aria-labelledby="wallTitle">
+              <div role="radiogroup" aria-labelledby="wallTitle" id="choices"></div>
+              <input type="file" id="photoFile" accept="image/*" hidden>
+              <div id="photoControls" hidden>
+                <button id="changePhoto" data-t="changePhoto"></button>
+                <button id="removePhoto" class="remove" data-t="removePhoto"></button>
+              </div>
+            </fieldset>
+            <p data-t="wallHint"></p>
+          </div>
+        </details>
       </section>
       <div class="columns">
         <section>
           <h2 data-t="stations"></h2>
-          <form id="stationForm">
-            <label><span data-t="name"></span>
-              <input name="name" required maxlength="40" pattern=".*\S.*">
-            </label>
-            <label><span data-t="relation"></span>
-              <input name="relation" maxlength="60">
-            </label>
-            <button data-t="add" class="primary"></button>
-          </form>
           <div id="stations"></div>
+          <details id="addStation" name="station">
+            <summary><h3 data-t="addSomeone"></h3></summary>
+            <form id="stationForm">
+              <label><span data-t="name"></span>
+                <input name="name" required maxlength="40" pattern=".*\S.*">
+              </label>
+              <label><span data-t="relation"></span>
+                <input name="relation" maxlength="60">
+              </label>
+              <button data-t="add" class="primary"></button>
+            </form>
+          </details>
         </section>
         <aside>
           <section>
@@ -107,19 +115,17 @@
       </div>
     </div>
     <template id="station">
-      <article>
-        <div class="station-top">
-          <div>
-            <b></b>
-            <h3></h3>
-            <p></p>
-          </div>
-          <button class="remove" data-t="removeStation"></button>
-        </div>
+      <details name="station">
+        <summary>
+          <h3></h3>
+          <p></p>
+          <b></b>
+        </summary>
         <div class="composer">
           <button class="record"></button>
           <button class="file" data-t="choose"></button>
           <input type="file" accept="audio/*,.m4a,.mp4,.webm,.ogg" hidden>
+          <button class="remove" data-t="removeStation"></button>
         </div>
         <div class="preview" hidden>
           <p data-t="preview"></p>
@@ -130,7 +136,7 @@
           </div>
         </div>
         <div class="messages"></div>
-      </article>
+      </details>
     </template>
   </main>
 </body>

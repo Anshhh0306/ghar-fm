@@ -1,7 +1,7 @@
 import { key, link, pathId, audioBytes, request, sendClip, watchFamily } from "./api.js";
 import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
-import { t, translate } from "./i18n.js";
+import { broadcastTitle, local, t, translate } from "./i18n.js";
 
 const $ = selector => document.querySelector(selector);
 const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFields"), async () => {
@@ -9,10 +9,13 @@ const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFie
   refresh();
 }));
 const cards = new Map();
-let family, refresh, issue = "", note = "", noteTimer;
+let family, refresh, opened, issue = "", note = "", noteTimer;
 let context, playback, active, endRecording;
-const formatDate = time => new Date(time).toLocaleString(document.documentElement.lang === "hi" ? "hi-IN" : "en-IN",
-  { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const formatDate = time => {
+  const hindi = document.documentElement.lang === "hi";
+  return new Date(time).toLocaleString(hindi ? "hi-IN" : "en-IN",
+    { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", dayPeriod: hindi ? "short" : undefined });
+};
 
 function notice() {
   const message = issue || note;
@@ -214,9 +217,9 @@ async function capture(card, file) {
 function createCard(station, index) {
   const card = $("#station").content.firstElementChild.cloneNode(true);
   card.dataset.id = station.id;
-  card.querySelector("b").textContent = station.freq.toFixed(1) + " MHz";
-  card.querySelector("h3").textContent = station.name;
-  card.querySelector("p").textContent = station.relation;
+  card.open = station.id === opened || !cards.size;
+  // Keep the recording buttons in view until the recording is done.
+  card.querySelector("summary").onclick = event => { if (active) event.preventDefault(); };
   for (const el of card.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
   const del = card.querySelector(".remove");
   del.onclick = () => remove(del, "stations/" + pathId(station.id), t("sureStation", { name: station.name }),
@@ -245,7 +248,7 @@ function renderShow() {
   $("#plan").hidden = !!show && !ended;
   $("#scheduled").hidden = !show;
   if (!show) return;
-  $("#scheduled h3").textContent = show.title;
+  $("#scheduled h3").textContent = broadcastTitle(show.title);
   $("#scheduled p").textContent = ended ? t("ended") : formatDate(show.starts_at_ms);
   $("#cancel").hidden = ended;
 }
@@ -259,7 +262,7 @@ function render() {
   renderWallpaper(family);
   $("#heading").textContent = t("family", { name: family.name });
   $("#demo").hidden = !family.demo;
-  $("#stationForm").hidden = family.stations.length >= 12;
+  $("#addStation").hidden = family.stations.length >= 12;
   for (const [id, card] of cards) {
     if (family.stations.some(s => s.id === id)) continue;
     if (active === id) endRecording?.();
@@ -270,6 +273,9 @@ function render() {
   }
   family.stations.sort((a,b) => a.freq - b.freq).forEach((station, index) => {
     const card = cards.get(station.id) || createCard(station, index);
+    card.querySelector("h3").textContent = local(station.name);
+    card.querySelector("summary p").textContent = local(station.relation);
+    card.querySelector("b").textContent = t("mhz", { n: station.freq.toFixed(1) });
     messages(card.querySelector(".messages"), station.messages, "empty");
   });
   messages($("#replies"), family.replies, "noReplies");
@@ -280,7 +286,8 @@ function render() {
 function open(radioKey) {
   $("#welcome").hidden = true;
   printLinks(radioKey);
-  if (radioKey) $("#desk").hidden = false;
+  // These links cannot be recovered, so a new family sees them first.
+  if (radioKey) $("#desk").hidden = !($("#links").open = true);
   issue = radioKey ? "" : "loading";
   notice();
   refresh = watchFamily("studio", data => {
@@ -313,8 +320,10 @@ form("#familyForm", async ({ name }) => {
   open(value.radio_key);
 });
 form("#stationForm", async ({ name, relation }, el) => {
-  await request("stations", "POST", { name: name.trim(), relation: relation.trim() });
+  const { value } = await request("stations", "POST", { name: name.trim(), relation: relation.trim() });
   el.reset();
+  opened = value.id;
+  if (!active) $("#addStation").open = false;
   refresh();
 });
 const evening = new Date();
@@ -328,6 +337,16 @@ form("#plan", async ({ title, date }) => {
   refresh();
 });
 $("#cancel").onclick = event => remove(event.currentTarget, "broadcast", t("confirmCancel"));
+$("#addStation summary").onclick = event => { if (active) event.preventDefault(); };
+function closeMenus(event) {
+  for (const menu of document.querySelectorAll(".menu[open]")) {
+    if (event.key === "Escape") { menu.open = false; menu.firstElementChild.focus(); }
+    else if (event.type === "click" && wide.matches && !menu.contains(event.target)) menu.open = false;
+  }
+}
+const wide = matchMedia("(min-width: 1000px) and (min-height: 560px)");
+document.addEventListener("click", closeMenus);
+document.addEventListener("keydown", closeMenus);
 window.addEventListener("pagehide", () => { endRecording?.(); stopAudio(); });
 translate(render);
 if (key()) open(history.state?.radioKey);
