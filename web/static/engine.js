@@ -97,10 +97,7 @@ export class Engine {
     compressor.threshold.value = -14;
     compressor.ratio.value = 3;
     compressor.knee.value = 12;
-    this.meter = ctx.createAnalyser();
-    this.meter.fftSize = 512;
-    this.samples = new Float32Array(this.meter.fftSize);
-    connect(this.input, band(ctx, "lowpass", 5500), warmth, compressor, this.voice, this.meter, this.master);
+    connect(this.input, band(ctx, "lowpass", 5500), warmth, compressor, this.voice, this.master);
   }
 
   unlock() {
@@ -174,12 +171,6 @@ export class Engine {
     gain.gain.exponentialRampToValueAtTime(.001, now + .063);
     connect(this.noise, filter, gain, this.master);
     setTimeout(() => { this.noise.disconnect(filter); filter.disconnect(); gain.disconnect(); }, 125);
-  }
-
-  level() {
-    this.meter.getFloatTimeDomainData(this.samples);
-    const power = this.samples.reduce((sum, x) => sum + x * x, 0);
-    return Math.min(1, Math.sqrt(power / this.samples.length) * 5);
   }
 
   load(id) {

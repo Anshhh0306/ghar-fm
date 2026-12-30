@@ -3,13 +3,14 @@ import { request, link } from "./api.js";
 import { createRadio } from "./radio-view.js";
 
 const view = createRadio();
-view.root.classList.add("lit");
-view.dial(97.4, .83);
+view.dial(97.4);
+view.sound(70);
 const button = document.querySelector("#try");
 let error = "";
 function render() {
   const names = ["sampleMeera", "sampleRajesh", "sampleAarav", "sampleSunita", "sampleKabir"].map(k => t(k));
   view.stations(names.map((name, i) => ({ id: name, name, freq: [89.6, 93.2, 97.4, 101.2, 105.6][i] })));
+  view.controls(97.4, true, false);
   view.identify({ id: names[2], name: names[2], relation: t("sampleRelation") });
   document.querySelector("#notice").textContent = error ? t(error) : "";
   button.textContent = t(button.disabled ? "loading" : "try");

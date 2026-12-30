@@ -65,15 +65,11 @@ export function fireworks(root, now) {
     const time = (now() - start) / 1000;
     if (time >= 6 || time < 0) return show(null);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
-    let flash;
     for (const [at, x, y, size, color] of shells) {
       const age = time - at;
       if (age < -.3 || age >= life) continue;
       shell(ctx, innerWidth * x, innerHeight * y, radius * size, color, age);
-      if (age >= 0 && age < .1) flash = color;
     }
-    if (flash) root.style.setProperty("--flash", flash);
-    root.classList.toggle("burst", !!flash);
     frame = requestAnimationFrame(draw);
   }
   function show(at, reduced) {
@@ -86,10 +82,8 @@ export function fireworks(root, now) {
       canvas.width = 0;
       canvas.remove();
       canvas = ctx = null;
-      root.classList.remove("burst");
-      root.style.removeProperty("--flash");
     }
-    root.classList.toggle("glow", at !== null && reduced);
+    root.classList.toggle("celebrating", at !== null && reduced);
     if (at === null || reduced) return;
     canvas = document.createElement("canvas");
     canvas.className = "fireworks";

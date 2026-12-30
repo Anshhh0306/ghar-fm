@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="78" height="140" viewBox="0 0 78 140">
+  <defs>
+    <g id="flower">
+      <circle r="20" fill="#f59a12"/>
+      <circle r="20" fill="none" stroke="#f59a12" stroke-width="14.6" stroke-linecap="round" stroke-dasharray=".01 10.462"/>
+      <circle r="12" fill="#ffc531"/>
+      <circle r="12" fill="none" stroke="#ffc531" stroke-width="14.6" stroke-linecap="round" stroke-dasharray=".01 9.415"/>
+      <circle r="8.1" fill="#c9600a"/>
+    </g>
+  </defs>
+  <path fill="#0f5c4a" d="M0 0h78v140H0z"/>
+  <use href="#flower" y="8"/>
+  <use href="#flower" x="78" y="8"/>
+  <use href="#flower" x="39" y="78"/>
+  <use href="#flower" y="148"/>
+  <use href="#flower" x="78" y="148"/>
+</svg>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14100e">
+  <meta name="theme-color" content="#a9ccd8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -14,25 +14,21 @@
   <script type="module" src="/static/radio.js"></script>
 </head>
 <body class="radio">
+  <div id="wall" class="plain" aria-hidden="true"><img alt="" hidden></div>
   <header>
-    <a class="brand" href="/" lang="en">
-      <svg viewBox="0 0 44 32" aria-hidden="true"><path d="M2 14v4m6-9v14M14 4v24m6-17v10m6-20v30m6-24v18m6-14v10m5-7v4"/></svg>
-      GHAR FM
-    </a>
-    <nav>
-      <a id="demoStudio" data-t="studio" hidden></a>
-      <button id="language" type="button"></button>
-    </nav>
+    <a class="brand" href="/" data-t="brand">Ghar FM</a>
+    <button id="language" type="button"></button>
   </header>
   <main>
     <div id="set"></div>
     <div class="actions">
       <button id="action" class="primary" aria-live="polite" disabled></button>
-      <div id="notice" role="status"></div>
+      <div class="hint"><div id="notice" role="status"></div></div>
       <div id="demoActions" hidden>
-        <button id="hear" data-t="hear"></button>
-        <a id="second" target="_blank" rel="noopener" data-t="second"></a>
-        <button id="copy" data-t="copyRadio"></button>
+        <button id="hear" data-t="hear" data-label="hearNow"></button>
+        <a class="key" id="second" target="_blank" rel="noopener" data-t="second" data-label="openSecond"></a>
+        <button id="copy" data-t="copyRadio" data-label="copyLink"></button>
+        <a class="key" id="demoStudio" data-t="studio" hidden></a>
       </div>
     </div>
   </main>

@@ -1,10 +1,17 @@
-import { clamp } from "./tuner.js";
+import { clamp, jump } from "./tuner.js";
+
+export function neighbour(freq, stations, direction) {
+  const target = jump(freq, stations, direction);
+  return stations.find(s => s.freq === target && target !== freq) ?? null;
+}
+
+export const volumeStep = (level, direction) => clamp(level + 10 * direction, 0, 100);
 
 export function bindKnob(node, { get, set, page, activate }) {
   const min = Number(node.getAttribute("aria-valuemin"));
   const max = Number(node.getAttribute("aria-valuemax"));
   const span = max - min;
-  const step = page ? .2 : 5;
+  const step = .2;
   let drag;
   function change(value) {
     set(Math.round(clamp(value, min, max) * 1000) / 1000);
@@ -28,7 +35,7 @@ export function bindKnob(node, { get, set, page, activate }) {
     const d = p.angle - drag.last.angle;
     const rotation = Math.atan2(Math.sin(d), Math.cos(d)) * 180 / Math.PI;
     const delta = drag.linear ? ((p.x - drag.last.x) - (p.y - drag.last.y)) * span / 360
-      : p.central || drag.last.central ? 0 : rotation * span / (page ? 660 : 270);
+      : p.central || drag.last.central ? 0 : rotation * span / 660;
     drag.last = p;
     drag.value = clamp(drag.value + delta, min, max);
     change(drag.value);
@@ -45,10 +52,6 @@ export function bindKnob(node, { get, set, page, activate }) {
     if (!activate()) return;
     if (delta) change(get() + step * delta);
     else if (event.key === "Home" || event.key === "End") change(event.key === "Home" ? min : max);
-    else {
-      const direction = event.key === "PageUp" ? 1 : -1;
-      if (page) page(direction);
-      else change(get() + 10 * direction);
-    }
+    else page(event.key === "PageUp" ? 1 : -1);
   };
 }

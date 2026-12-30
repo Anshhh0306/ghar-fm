@@ -6,11 +6,14 @@ import { fireworks } from "./fireworks.js";
 import { Player } from "./player.js";
 import { ListeningHistory } from "./history.js";
 import { record } from "./recorder.js";
-import { bindKnob } from "./controls.js";
-import { broadcastPhase, clockOffset, jump, nearestStation, signalStrength, snap } from "./tuner.js";
+import { bindKnob, neighbour, volumeStep } from "./controls.js";
+import { photoLoader, wallpaperName } from "./wallpaper.js";
+import { broadcastPhase, clockOffset, nearestStation, signalStrength, snap } from "./tuner.js";
 
 const view = createRadio();
 const { root, find } = view;
+const wall = document.querySelector("#wall");
+const showPhoto = photoLoader(wall.querySelector("img"));
 const action = document.querySelector("#action");
 const notice = document.querySelector("#notice");
 const demoActions = document.querySelector("#demoActions");
@@ -20,10 +23,10 @@ const history = new ListeningHistory();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const power = find("#power");
 let family, engine, player, station;
-let freq = 98, level = 75, strength = 0, offset = 0;
+let freq = 98, level = 70, offset = 0;
 let on = false, warm = false, live = false, interrupted = false;
 let countdown = 0, hushed = false, airing = false, closing = false, lastItem, lastCue;
-let startTimer, frame, pendingClock, lastPulse = 0;
+let startTimer, pendingClock;
 let demoKey, scheduling = false, lock, requestingLock = false;
 let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
 const now = () => Date.now() + offset;
@@ -31,21 +34,38 @@ const celebrate = fireworks(root, now);
 const busy = () => ["recording", "loading", "sending"].includes(state);
 const stations = () => family?.stations || [];
 
+function hint(title) {
+  if (state === "recording") return t("speaking");
+  const audioIssue = ["badAudio", "connection", "loading"].includes(status) ? status
+    : station && !station.messages.length && !live ? "empty" : "";
+  const message = feedback || problem || (on && audioIssue);
+  if (message && !(live && message === "loading")) return t(message, { name: t("radio") });
+  if (live) return t("listening");
+  if (countdown) return title;
+  if (!family || state || closing) return "";
+  if (!station || status !== "playing") {
+    const fresh = stations().find(s => history.hasNew(s));
+    if (fresh) return t("fresh", fresh);
+  }
+  if (on && station) return t("press");
+  return stations().length ? t("tapName") : "";
+}
+
 function render() {
   const show = family?.broadcast;
   const title = show && broadcastTitle(show.title, !countdown);
   const headline = countdown ? String(countdown) : closing || (live && !station) ? title : "";
   document.body.classList.toggle("countdown", !!countdown);
-  root.classList.toggle("live", live);
-  root.classList.toggle("closing", closing);
+
   if (warm && station && player.sounding && (!player.show || lastItem === player.sounding)
       && !busy() && !interrupted && level && history.remember(player.sounding)) {
     view.stations(stations(), history);
   }
-  const instruction = !family ? t(problem === "wrongKey" ? "badLink" : "loading") : !on ? t("family", { name: family.name })
+  const instruction = !family ? t(problem === "wrongKey" ? "badLink" : "loading")
     : !stations().length ? t("silent") : t("hint");
-  view.identify(on && station, on && station ? (status ? t(status) : "") : instruction,
-    headline, countdown ? title : headline ? "" : undefined);
+  const tuned = on && station;
+  const description = tuned ? (status ? t(status) : "") : instruction;
+  view.identify(tuned, description, headline || (!on && family?.name), headline ? "" : undefined, live);
   const mode = state || (problem === "wrongKey" ? "badLink" : !on ? countdown ? "almost" : "on"
     : interrupted ? "resume" : station ? "speak" : "reply");
   const symbol = { on: "power", almost: "power", resume: "power", recording: "stop", sent: "done" }[mode] || "mic";
@@ -54,26 +74,20 @@ function render() {
     action.innerHTML = icon(symbol);
     const text = document.createElement("span");
     text.textContent = label;
+    text.classList.toggle("long", label.length > 24);
     action.append(text);
   }
   action.classList.toggle("recording", mode === "recording");
-  action.classList.toggle("almost", mode === "almost");
   action.disabled = !family || ["loading", "sending", "sent"].includes(state);
   demoActions.hidden = !demoKey;
   // Keep the cabinet in place when the demo controls disappear at zero.
-  demoActions.style.visibility = airing ? "hidden" : "";
+  demoActions.style.setProperty("visibility", airing ? "hidden" : "visible");
   hear.disabled = busy() || scheduling;
   power.disabled = busy() || !!draft || !family;
-  power.setAttribute("aria-pressed", on);
-  for (const id of ["#prev", "#next"]) find(id).disabled = live || closing || busy() || !stations().length;
-  view.tune.setAttribute("aria-disabled", live || closing || busy() || !family);
-  const audioIssue = ["badAudio", "connection", "loading"].includes(status) ? status
-    : station && !station.messages.length && !live ? "empty" : "";
-  const message = feedback || problem || (on && audioIssue);
-  const idle = !state && !countdown && !live && !closing && (!station || status !== "playing");
-  const fresh = idle && stations().find(s => history.hasNew(s));
-  let line = message ? t(message, { name: t("radio") }) : fresh ? t("fresh", { name: fresh.name }) : "";
-  if (live) line = t("listening") + (line && message !== "loading" ? " " + line : "");
+  view.controls(station?.freq ?? freq, on, live || closing || busy() || !family);
+  find("#softer").disabled = !family || busy() || !level;
+  find("#louder").disabled = !family || busy() || level === 100;
+  const line = hint(title);
   if (notice.textContent !== line) notice.textContent = line;
 }
 
@@ -82,9 +96,9 @@ function tune(value) {
   const near = nearestStation(value, stations());
   const old = station;
   freq = snap(value, near);
-  strength = signalStrength(freq, near);
+  const strength = signalStrength(freq, near);
   station = freq === near?.freq ? near : null;
-  view.dial(freq, strength);
+  view.dial(freq);
   if (warm && !player.show && !hushed) {
     if (station && old?.id !== station.id) {
       engine.click();
@@ -108,19 +122,14 @@ function tick(force = false) {
 }
 
 function updateBroadcast(show, { countdown: count, moment, cue, closing: greeting }, force) {
+  document.body.classList.toggle("night", !!(count || moment || greeting));
   const item = moment?.item?.message_id;
   const changed = count !== countdown;
   if (!force && !changed && airing === !!moment && closing === (warm && greeting)
       && lastItem === item && lastCue === cue?.message_id) return;
   countdown = count;
   airing = !!moment;
-  if (changed && count && count <= 10) {
-    if (on) engine.click(2);
-    if (!reduced.matches) {
-      root.classList.add("beat");
-      setTimeout(() => root.classList.remove("beat"), 600);
-    }
-  }
+  if (changed && count && count <= 10 && on) engine.click(2);
   if (warm && count && show.items[0] && (count % 10 === 0 || force)) player.preload(show.items[0].message_id);
   const wasClosing = closing || hushed;
   // The last ten seconds fall silent so only the ticks lead into the first voice.
@@ -132,7 +141,7 @@ function updateBroadcast(show, { countdown: count, moment, cue, closing: greetin
   if (warm && cue) {
     const next = stations().find(s => s.id === cue.station_id);
     station = item ? next : null;
-    if (live && next) view.dial(next.freq, 1);
+    if (live && next) view.dial(next.freq);
     engine.signal(1);
     player.broadcast(show, cue, force);
   } else if (hushed) {
@@ -167,20 +176,6 @@ async function measure() {
     offset = estimate;
     tick(changed);
   }
-}
-
-function breathe(time = 0) {
-  cancelAnimationFrame(frame);
-  if (reduced.matches || !warm || document.hidden) {
-    root.style.setProperty("--pulse", "0");
-    return;
-  }
-  if (time - lastPulse >= 33) {
-    lastPulse = time;
-    const value = engine.level().toFixed(2);
-    if (root.style.getPropertyValue("--pulse") !== value) root.style.setProperty("--pulse", value);
-  }
-  frame = requestAnimationFrame(breathe);
 }
 
 function soundState() {
@@ -219,14 +214,11 @@ function activate() {
   keepAwake();
   feedback = "";
   engine.click();
-  root.classList.add("warming", "lit");
   startTimer = setTimeout(() => {
     warm = true;
-    root.classList.remove("warming");
     station = null;
     tick(true);
     if (!live && !closing) tune(freq);
-    breathe();
     soundState();
   }, 920);
   render();
@@ -244,8 +236,6 @@ function turnOff() {
   celebrate(null);
   engine.click();
   player.reset();
-  root.classList.remove("lit", "warming");
-  breathe();
   tune(freq);
 }
 
@@ -338,22 +328,34 @@ document.querySelector("#copy").onclick = async event => {
     setTimeout(() => { button.textContent = t("copyRadio"); }, 2200);
   } catch { window.prompt(t("manualCopy"), second.href); }
 };
+
+function goTo(target) {
+  if (target && !live && !closing && activate()) tune(target.freq);
+}
 function changeStation(direction) {
-  if (!live && !closing && activate()) tune(jump(freq, stations(), direction));
+  goTo(neighbour(freq, stations(), direction));
 }
 find("#prev").onclick = () => changeStation(-1);
 find("#next").onclick = () => changeStation(1);
+find(".names").onclick = event => {
+  const button = event.target.closest("button");
+  if (button) goTo(stations().find(s => s.id === button.dataset.id));
+};
 bindKnob(view.tune, { get: () => freq, set: tune, page: changeStation, activate: () => !live && !closing && activate() });
-bindKnob(view.volume, { get: () => level, set: value => {
-  level = Math.round(value);
+
+function adjustVolume(direction) {
+  if (!activate()) return;
+  level = volumeStep(level, direction);
   view.sound(level);
   engine.volume(level);
   render();
-}, activate });
+}
+view.sound(level);
+find("#softer").onclick = () => adjustVolume(-1);
+find("#louder").onclick = () => adjustVolume(1);
 root.addEventListener("click", e => {
   if (!on && !e.target.closest('button,[role="slider"]')) activate();
 });
-reduced.addEventListener("change", breathe);
 
 function wake() {
   if (document.hidden) return;
@@ -362,9 +364,8 @@ function wake() {
   keepAwake();
   if (engine.context.state !== "running") engine.context.resume().then(soundState, soundState);
   tick(true);
-  breathe();
 }
-document.addEventListener("visibilitychange", () => document.hidden ? breathe() : wake());
+document.addEventListener("visibilitychange", wake);
 window.addEventListener("pageshow", wake);
 window.addEventListener("pagehide", () => { if (state === "recording") stopRecording(); });
 
@@ -372,6 +373,8 @@ function receive(data) {
   const first = !family;
   const prior = family?.broadcast;
   family = data;
+  wall.className = wallpaperName(data);
+  showPhoto(wall.className === "photo" ? data.photo : null);
   family.stations.sort((a,b) => a.freq - b.freq);
   view.stations(stations(), history);
   if (first) {
@@ -400,6 +403,8 @@ if (key()) {
       if (state === "recording") stopRecording();
       if (on) turnOff();
       family = null;
+      wall.className = "plain";
+      showPhoto(null);
       station = null;
       demoKey = null;
       tick(true);

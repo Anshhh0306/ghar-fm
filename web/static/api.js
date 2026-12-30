@@ -6,6 +6,7 @@ function reason(status, path) {
   if (status === 401 || status === 403) return "wrongKey";
   if (status === 404) return "missing";
   if (status === 429) return "wait";
+  if (path.startsWith("wallpaper") && [409, 413, 415].includes(status)) return "badPhoto";
   if (status === 409 && path === "stations") return "stationLimit";
   if (status === 409) return path === "broadcast" ? "needMessage" : "full";
   if (status === 413) return "limits";
@@ -13,7 +14,7 @@ function reason(status, path) {
   return status >= 500 ? "connection" : "invalid";
 }
 
-export async function request(path, method = "GET", data, { etag, audio, timeout = 15000, secret = key() } = {}) {
+export async function request(path, method = "GET", data, { etag, audio, photo, timeout = 15000, secret = key() } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   const headers = {};
@@ -36,7 +37,7 @@ export async function request(path, method = "GET", data, { etag, audio, timeout
     });
     if (result.status === 304 || result.status === 204) return {};
     if (!result.ok) throw new Error(reason(result.status, path), { cause: result.status });
-    const value = audio ? await result.arrayBuffer() : await result.json();
+    const value = audio ? await result.arrayBuffer() : photo ? await result.blob() : await result.json();
     return { value, etag: result.headers.get("ETag") };
   } catch (e) {
     if (typeof e.cause === "number") throw e;
