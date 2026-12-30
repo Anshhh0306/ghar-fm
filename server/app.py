@@ -338,7 +338,6 @@ def create_app(
     ) -> JSONResponse:
         now_ms = request.app.state.now_ms()
         auth = families.authenticate(conn, x_ghar_key, now_ms)
-        families.require_role(auth, "studio")
         body = await _read_json_object(request)
         name = validate_name(body.get("name"))
         relation = validate_relation(body.get("relation", ""))
@@ -359,12 +358,12 @@ def create_app(
         conn: sqlite3.Connection = Depends(_get_db),
     ) -> Response:
         auth = families.authenticate(conn, x_ghar_key, request.app.state.now_ms())
-        families.require_role(auth, "studio")
         families.delete_station(
             conn,
             family_id=auth.family_id,
             station_id=station_id,
             audio_dir=request.app.state.audio_dir,
+            only_empty=auth.role == "radio",
         )
         return Response(status_code=204)
 
@@ -378,7 +377,6 @@ def create_app(
     ) -> JSONResponse:
         now_ms = request.app.state.now_ms()
         auth = families.authenticate(conn, x_ghar_key, now_ms)
-        families.require_role(auth, "studio")
         request.app.state.limiter.check(
             "upload",
             client_ip(request),
@@ -391,6 +389,8 @@ def create_app(
             family_id=auth.family_id,
             station_id=station_id,
         )
+        if auth.role == "radio":
+            families.ensure_station_empty(conn, station_id=station_id)
         families.ensure_message_capacity(conn, family_id=auth.family_id)
 
         message_id = families.generate_id()
@@ -409,6 +409,7 @@ def create_app(
                 content_type=content_type,
                 size_bytes=size_bytes,
                 now_ms=now_ms,
+                only_empty=auth.role == "radio",
             )
         except BaseException:
             audio_path.unlink(missing_ok=True)
@@ -505,7 +506,6 @@ def create_app(
     ) -> JSONResponse:
         now_ms = request.app.state.now_ms()
         auth = families.authenticate(conn, x_ghar_key, now_ms)
-        families.require_role(auth, "studio")
         body = await _read_json_object(request)
         starts_at_ms = validate_starts_at_ms(body.get("starts_at_ms"))
         title = validate_title(body.get("title"))
@@ -515,6 +515,7 @@ def create_app(
             title=title,
             starts_at_ms=starts_at_ms,
             now_ms=now_ms,
+            may_replace=auth.role == "studio",
         )
         return JSONResponse(status_code=200, content=broadcast)
 

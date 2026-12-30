@@ -528,6 +528,7 @@ def delete_station(
     family_id: str,
     station_id: str,
     audio_dir: Path,
+    only_empty: bool = False,
 ) -> None:
     message_ids: list[str] = []
     with transaction(conn):
@@ -537,6 +538,8 @@ def delete_station(
         ).fetchone()
         if exists is None:
             raise ApiError(404, "not_found", "Station not found.")
+        if only_empty:
+            ensure_station_empty(conn, station_id=station_id)
 
         msg_rows = conn.execute(
             "SELECT id FROM messages WHERE family_id = ? AND station_id = ?",
@@ -579,6 +582,15 @@ def ensure_station_exists(
         raise ApiError(404, "not_found", "Station not found.")
 
 
+def ensure_station_empty(conn: sqlite3.Connection, *, station_id: str) -> None:
+    """The radio key may add a new voice, but never touch one that is already there."""
+    row = conn.execute(
+        "SELECT 1 FROM messages WHERE station_id = ? LIMIT 1", (station_id,)
+    ).fetchone()
+    if row is not None:
+        raise ApiError(403, "forbidden", "This action requires the studio key.")
+
+
 def ensure_message_capacity(conn: sqlite3.Connection, *, family_id: str) -> None:
     row = conn.execute(
         "SELECT COUNT(*) AS cnt FROM messages WHERE family_id = ?",
@@ -603,10 +615,13 @@ def insert_message(
     size_bytes: int,
     now_ms: int,
     reply_to: str | None = None,
+    only_empty: bool = False,
 ) -> dict[str, Any]:
     with transaction(conn):
         if station_id is not None:
             ensure_station_exists(conn, family_id=family_id, station_id=station_id)
+            if only_empty:
+                ensure_station_empty(conn, station_id=station_id)
         if reply_to:
             # Keep the name, so the reply still makes sense if the station goes.
             row = conn.execute(
@@ -708,8 +723,15 @@ def put_broadcast(
     title: str,
     starts_at_ms: int,
     now_ms: int,
+    may_replace: bool = True,
 ) -> dict[str, Any]:
     with transaction(conn):
+        planned = conn.execute(
+            "SELECT 1 FROM broadcasts WHERE family_id = ? AND ends_at_ms > ?",
+            (family_id, now_ms),
+        ).fetchone()
+        if planned is not None and not may_replace:
+            raise ApiError(403, "forbidden", "Replacing a planned show requires the studio key.")
         station_rows = conn.execute(
             """
             SELECT id FROM stations

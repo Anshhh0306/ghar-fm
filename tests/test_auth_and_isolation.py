@@ -87,8 +87,15 @@ def test_role_checks_return_403_on_wrong_role(client: TestClient) -> None:
     msg = upload_message(client, studio_key, station["id"])
     reply = upload_reply(client, radio_key)
 
+    planned = client.put(
+        "/api/broadcast",
+        headers=auth_headers(studio_key),
+        json={"starts_at_ms": 4_000_000_000_000, "title": "NYE"},
+    )
+    assert planned.status_code == 200
+
+    # The radio key can add a voice, but not touch one that is there or a planned show.
     studio_only_calls = [
-        ("POST", "/api/stations", {"json": {"name": "Meera", "relation": ""}}),
         ("DELETE", f"/api/stations/{station['id']}", {}),
         (
             "POST",
@@ -144,6 +151,21 @@ def test_role_checks_return_403_on_wrong_role(client: TestClient) -> None:
     )
     assert reply_audio.status_code == 200
     assert reply_audio.content == WAV_BYTES
+
+
+def test_radio_key_adds_a_voice_and_starts_a_show(client: TestClient) -> None:
+    radio_key, studio_key = create_family(client)
+    headers = auth_headers(radio_key)
+
+    spare = create_station(client, radio_key, name="Spare")
+    assert client.delete(f"/api/stations/{spare['id']}", headers=headers).status_code == 204
+    station = create_station(client, radio_key, name="Meera")
+    upload_message(client, radio_key, station["id"])
+
+    show = {"starts_at_ms": 0, "title": "Family time"}
+    assert client.put("/api/broadcast", headers=headers, json=show).status_code == 200
+    stations = client.get("/api/family", headers=headers).json()["stations"]
+    assert [(s["name"], len(s["messages"])) for s in stations] == [("Meera", 1)]
 
 
 def test_cross_family_isolation_returns_404_never_403(
