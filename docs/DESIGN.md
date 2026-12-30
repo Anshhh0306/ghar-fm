@@ -1,93 +1,42 @@
-# Ghar FM: design
+# Ghar FM design
 
-**Feeling:** a dark living room, late evening, 31 December. The only light is an old valve radio.
+## Who it is for
 
-**The hook:** the radio *is* the interface. It fills the screen and there is no app around it.
-**The signature:** a working **magic eye**, the green tuning tube on 1950s radios. Its glowing fan is wide
-open on static and closes to a thin line as you reach a person. It is the one thing on the page that is
-green, and people will remember it. Everything else stays quiet.
+Dadi and Nani first. The radio must feel familiar, be readable without glasses held up to the screen, and
+never leave her wondering what to press. The family side can do more; her side stays the same every day.
 
-This is an original radio. Do not reproduce a real brand, model or logo.
+## Rules for her radio
 
-## Colour
+1. Whoever is speaking is the biggest thing on the screen.
+2. Buttons say what they do in words. The side buttons carry the name of the next person.
+3. Everything can be done with single taps. Turning the knob is a pleasure, never a requirement.
+4. Nothing moves. Wallpaper, countdown and midnight change colours behind and on the radio, not positions.
+5. Text is at least 20px, on a solid colour, with a contrast of 7:1 or more. Targets are at least 54px.
+6. Flat, moulded shapes. No gloss, gradients, glow, wood photos or bevels. Depth is one hard lower edge,
+   and it disappears when a key is pressed.
 
-| Token | Hex | Use |
+## Colours
+
+| Name | Day | Night (countdown to closing) |
 |---|---|---|
-| `--room` | `#14100e` | the dark room, page background |
-| `--teak` | `#5b3320` | cabinet |
-| `--teak-lit` | `#8a5433` | cabinet edges that catch the light |
-| `--cloth` | `#c9b48a` | speaker cloth |
-| `--ivory` | `#f3e6c8` | dial glass, keys, main text |
-| `--lamp` | `#ffb454` | dial backlight, needle glow |
-| `--eye` | `#6dffa0` | the magic eye only |
-| `--onair` | `#e2452f` | recording and "on air" only |
+| wall | `#a9ccd8` | `#0f1f3a` |
+| body, edge | `#f7f2e6`, `#cfc4a8` | `#1d3459`, `#122443` |
+| key, key edge | `#fffdf7`, `#bfb393` | `#2b4875`, `#122443` |
+| ink | `#1f2a30` | `#fff6df` |
+| dial glass | `#ffe7a0` | `#ffe7a0`, lit like a real dial in a dark room |
+| needle | `#c9261c` | same |
+| knob, knob edge | `#1f4a53`, `#143239` | same |
+| speak, speak edge | `#a8231c`, `#74140f` | same |
 
-The light has one source: the dial. It spills warm onto the cloth, the cabinet edge and a little of the
-table below. Shadows agree with it. When the radio is off, everything is nearly dark.
+Type is Mukta, which has Latin and Devanagari in one voice: 800 for names, 600 for everything else.
 
-## Type
+## Wallpapers
 
-- **Rozha One**: station names and the wordmark. It has Latin and Devanagari in one voice and feels like
-  old Indian signage.
-- **Mukta** 400/600: everything else, both scripts.
-- Dial numerals: Mukta 600, tabular.
+They sit behind the radio and never under text. Plain is the default. Marigold, Firecracker and Wood are
+drawn. Photo is the family's own picture. The family chooses in the Studio and her radio changes by itself.
 
-Both are SIL OFL. The `.woff2` files are already in `web/static/fonts/`; use those.
-Body text is at least 18px, and station names are at least 40px on a phone. These are older eyes.
+## Midnight
 
-## Layout
-
-```
-phone (390)                      desktop
-+--------------------+           +----------------------------------------+
-| GHAR FM      हिंदी |           | GHAR FM                          हिंदी |
-| +----------------+ |           |  +----------------------------------+  |
-| | 88 . 96 . 104  | |  dial     |  |  cloth      |  88 . 92 .|96 . 108 |  |
-| |      |  (eye)  | |           |  |  grille     |           |  (eye)  |  |
-| +----------------+ |           |  |             |  AARAV              |  |
-| AARAV              |  name     |  |             |  Grandson, Pune     |  |
-| Grandson, Pune     |           |  | (o) volume              tuning (O) |  |
-| ~~~ cloth ~~~~~~~~ |           |  +----------------------------------+  |
-| <  ( big knob )  > |           |      [ Speak back to Aarav ]           |
-| [ Speak back ]     |           +----------------------------------------+
-+--------------------+
-```
-
-- Station names are lettered on the dial glass itself at their frequencies, the way old sets listed cities.
-- On a phone the knob is at least 150px across and sits where a thumb reaches.
-- The reply button is the only solid ivory block, and turns `--onair` while recording.
-- Nothing scrolls on the radio page at 390x844 or 1440x900.
-
-## Material
-
-Build it in CSS and inline SVG: no stock images. Wood grain from an SVG turbulence filter, kept subtle.
-Cloth is a woven repeating gradient. The dial is glass: one soft reflection, not several. The knob has a
-knurled edge and an indicator, and turns with a little inertia.
-
-## Motion
-
-- Power on: lamp flickers once, the dial warms up over about 900 ms, then the eye opens.
-- Tuning: needle, eye and sound all come from the same signal-strength number, so they always agree.
-- Voice: the cloth and the lamp breathe very slightly with the loudness.
-- Broadcast: at zero a bell rings alone and fireworks fill the screen for six seconds, then the first voice. They return with a rising bell phrase at the end.
-- Nothing else moves. With `prefers-reduced-motion`, keep state changes and drop the flicker, breathing and fireworks.
-
-## Sound
-
-- Static: looped noise, band-passed, with slow random swells. Never harsh; peak well below the voice.
-- Voice chain: high-pass 160 Hz, low-pass 5.5 kHz, gentle saturation, compressor. It should sound like a
-  warm radio and stay completely intelligible.
-- Heterodyne whistle: very quiet, only near the edge of a station.
-- A small mechanical click when a station locks and when the power switch turns.
-
-## Words
-
-Plain, warm and short, for someone who does not use apps.
-"Turn the knob to find your family." / "अपनों को ढूँढने के लिए घुंडी घुमाइए।"
-"Speak back to Aarav" / "Recording. Tap when you are done." / "Sent to your family."
-Never: submit, upload, sync, user, content, permission denied.
-
-## Avoid
-
-Purple gradients, glass cards, emoji as icons, a row of three feature cards, em dashes in the interface,
-confetti, and any text on the radio page explaining what the radio is.
+The room and radio turn to night for the last minute and the dial stays lit. At zero a bell rings alone and
+fireworks fill the screen for six seconds, then the first voice. They return with a rising bell phrase at
+the end, and then it is day again. With `prefers-reduced-motion` there are no fireworks or movement.

@@ -53,6 +53,10 @@ A valid key with the wrong role is 403. Something belonging to another family is
 | `GET /api/audio/{id}` | both; replies are studio only | | audio bytes, correct content type, `Cache-Control: private` |
 | `PUT /api/broadcast` | studio | `{"starts_at_ms": 0, "title": "New Year"}` | Broadcast |
 | `DELETE /api/broadcast` | studio | | 204 |
+| `PUT /api/wallpaper` | studio | `{"wallpaper": "marigold"}` | `{"wallpaper", "photo"}` |
+| `POST /api/wallpaper/photo` | studio | raw JPEG bytes | 201 `{"wallpaper": "photo", "photo": "id"}` |
+| `DELETE /api/wallpaper/photo` | studio | | 204, back to plain if the photo was showing |
+| `GET /api/wallpaper/photo/{id}` | both | | `image/jpeg`, `Cache-Control: private` |
 
 ```jsonc
 // Family
@@ -60,6 +64,8 @@ A valid key with the wrong role is 403. Something belonging to another family is
   "stations": [ { "id": "..", "name": "Aarav", "relation": "Grandson, Pune", "freq": 91.4,
                   "messages": [ { "id": "..", "duration_ms": 9500, "created_at_ms": 0 } ] } ],
   "replies": [],            // studio only; an empty list for the radio role
+  "wallpaper": "plain",     // plain, marigold, cracker, wood or photo
+  "photo": null,            // id of the family photo, which changes with every upload
   "broadcast": null }       // or the object below
 // Broadcast: the playlist is frozen when it is scheduled
 { "title": "New Year", "starts_at_ms": 0, "ends_at_ms": 0,
@@ -79,11 +85,14 @@ A valid key with the wrong role is 403. Something belonging to another family is
 - Audio: 4 MB and 90 s at most, 500 ms at least. Read the body as a stream and stop at the limit.
   Detect the type from magic bytes (webm/EBML, ogg, mp4 `ftyp`, wav, mp3) and ignore the client's header.
   Anything else is 415.
+- Wallpaper photo: JPEG only (magic bytes), 2 MB at most, one per family. A new one replaces the old file.
+  The browser shrinks it to 1600 px and re-encodes it first, which also removes location data. Choosing
+  `photo` without one is 409. An unknown wallpaper is 400.
 - File names are server-generated ids, never client input. Names are 1-40 characters and relations 0-60
   after trimming; reject control characters.
 - Rate limits, per IP and in memory: family and demo creation 10 per hour, uploads 20 per minute.
 - At most 200 messages per family.
-- Headers on every response: a CSP with `default-src 'self'`, `media-src 'self' blob:`, no inline script
+- Headers on every response: a CSP with `default-src 'self'`, `media-src 'self' blob:`, `img-src 'self' blob:`, no inline script
   or style; `Referrer-Policy: no-referrer`; `X-Content-Type-Options: nosniff`;
   `Permissions-Policy: microphone=(self)`; `X-Robots-Tag: noindex` on `/radio` and `/studio`.
 - `GHAR_DATA_DIR` sets where the database and audio live (default `./data`). Expired demos are deleted
