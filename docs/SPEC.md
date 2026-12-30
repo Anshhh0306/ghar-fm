@@ -28,10 +28,10 @@ and listed in the README. Never copy code from another project.
 A family has two secret keys (`secrets.token_urlsafe(24)`), stored only as SHA-256 hashes:
 
 - `studio` key: family members. Can add stations, record, delete, read replies, schedule a broadcast.
-- `radio` key: the grandparent. Can listen and send replies. Nothing else.
+- `radio` key: the grandparent, and anyone she shares it with. Can listen, reply, add a new voice (a station and
+  its first message) and start a family broadcast. Can't change or delete what is there, or replace a planned show.
 
-The browser that made a family remembers both keys (`localStorage`), so its radio also shows the family buttons.
-On any other device the radio link opens a plain radio.
+The browser that made a family remembers both keys (`localStorage`), so its radio also links to the Studio.
 
 Pages read the key from the URL **fragment** (`/radio#KEY`, `/studio#KEY`), so it never reaches server
 logs, and send it as the `X-Ghar-Key` header. No accounts, no cookies.
@@ -48,13 +48,13 @@ A valid key with the wrong role is 403. Something belonging to another family is
 | `POST /api/families` | - | `{"name": "Sharma"}` | 201 `{"radio_key", "studio_key"}` |
 | `POST /api/demo` | - | | 201, same shape. A fresh private family seeded from `server/seed/`, deleted after 24 h |
 | `GET /api/family` | both | | the Family object below |
-| `POST /api/stations` | studio | `{"name": "Aarav", "relation": "Grandson, Pune"}` | 201 Station |
-| `DELETE /api/stations/{id}` | studio | | 204, removes its messages and files |
-| `POST /api/stations/{id}/messages?duration_ms=9500` | studio | raw audio bytes | 201 Message |
+| `POST /api/stations` | both | `{"name": "Aarav", "relation": "Grandson, Pune"}` | 201 Station |
+| `DELETE /api/stations/{id}` | studio; radio only if empty | | 204, removes its messages and files |
+| `POST /api/stations/{id}/messages?duration_ms=9500` | studio; radio only the first | raw audio bytes | 201 Message |
 | `POST /api/replies?duration_ms=9500&to=STATION_ID` | radio | raw audio bytes | 201 Message |
 | `DELETE /api/messages/{id}` | studio | | 204 |
 | `GET /api/audio/{id}` | both; replies are studio only | | audio bytes, correct content type, `Cache-Control: private` |
-| `PUT /api/broadcast` | studio | `{"starts_at_ms": 0, "title": "New Year"}` | Broadcast |
+| `PUT /api/broadcast` | studio; radio if nothing is planned | `{"starts_at_ms": 0, "title": "New Year"}` | Broadcast |
 | `DELETE /api/broadcast` | studio | | 204 |
 | `PUT /api/wallpaper` | studio | `{"wallpaper": "marigold"}` | `{"wallpaper", "photo"}` |
 | `POST /api/wallpaper/photo` | studio | raw JPEG bytes | 201 `{"wallpaper": "photo", "photo": "id"}` |
