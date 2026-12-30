@@ -1,5 +1,5 @@
 import { key, link, request, sendClip, watchFamily } from "./api.js";
-import { broadcastTitle, isNewYear, t, translate } from "./i18n.js";
+import { broadcastTitle, isNewYear, local, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
 import { fireworks } from "./fireworks.js";
@@ -89,7 +89,7 @@ function render() {
     : !stations().length ? t("silent") : t("hint");
   const tuned = on && station;
   const description = tuned ? (status ? t(status) : "") : instruction;
-  view.identify(tuned, description, headline || (!on && family?.name), headline ? "" : undefined, live);
+  view.identify(tuned, description, headline || (!on && local(family?.name)), headline ? "" : undefined, live);
   const mode = state || (problem === "wrongKey" ? "badLink" : !on ? countdown ? "almost" : "on"
     : interrupted ? "resume" : station ? "speak" : "reply");
   const symbol = { on: "power", almost: "power", resume: "power", recording: "stop", sent: "done" }[mode] || "mic";
@@ -497,7 +497,10 @@ function receive(data) {
   render();
 }
 
-translate(render);
+translate(() => {
+  view.stations(stations(), history);
+  render();
+});
 if (key()) {
   watchFamily("radio", receive, message => {
     problem = message;

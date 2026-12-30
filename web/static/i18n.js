@@ -19,12 +19,7 @@ const copy = {
   next: ["Next station", "अगला स्टेशन"],
   on: ["Turn on the radio", "रेडियो चालू कीजिए"],
   hint: ["Turn the knob slowly.", "घुंडी धीरे से घुमाइए।"],
-  sampleMeera: ["Meera", "मीरा"],
-  sampleRajesh: ["Rajesh", "राजेश"],
-  sampleAarav: ["Aarav", "आरव"],
-  sampleSunita: ["Sunita", "सुनीता"],
-  sampleKabir: ["Kabir", "कबीर"],
-  sampleRelation: ["Grandson, Pune", "पोता, पुणे"],
+  mhz: ["{n} MHz", "{n} मेगाहर्ट्ज़"],
   playing: ["playing", "चल रहा है"],
   empty: ["No messages yet.", "अभी कोई संदेश नहीं है।"],
   silent: ["No stations yet.", "अभी कोई स्टेशन नहीं है।"],
@@ -39,10 +34,10 @@ const copy = {
   sent: ["Sent to your family.", "परिवार को भेज दिया।"],
   allow: ["Allow the microphone in your browser settings and tap again.", "ब्राउज़र की सेटिंग में माइक्रोफ़ोन चालू करके फिर दबाइए।"],
   microphone: ["Check your microphone and try again.", "माइक्रोफ़ोन जाँचकर फिर कोशिश कीजिए।"],
-  secure: ["Open this link with HTTPS to record.", "रिकॉर्ड करने के लिए लिंक HTTPS से खोलिए।"],
+  secure: ["Open this link with HTTPS to record.", "रिकॉर्ड करने के लिए सुरक्षित लिंक खोलिए।"],
   unsupported: ["Try recording in a newer browser.", "नए ब्राउज़र में रिकॉर्ड कीजिए।"],
   short: ["Please speak for a little longer.", "थोड़ा और बोलिए।"],
-  limits: ["Choose audio up to 4 MB, from half a second to 90 seconds.", "आधे सेकंड से 90 सेकंड तक की आवाज़ चुनिए, अधिकतम 4 MB।"],
+  limits: ["Choose audio up to 4 MB, from half a second to 90 seconds.", "आधे सेकंड से 90 सेकंड तक की आवाज़ चुनिए, अधिकतम 4 एमबी।"],
   badAudio: ["This recording won’t play here.", "यह रिकॉर्डिंग यहाँ नहीं चल पा रही है।"],
   again: ["Please try again.", "फिर कोशिश कीजिए।"],
   tryAgain: ["Try again", "फिर कोशिश कीजिए"],
@@ -102,10 +97,11 @@ const copy = {
   copy: ["Copy", "कॉपी कीजिए"],
   copied: ["Copied", "कॉपी हो गया"],
   manualCopy: ["Select the link and copy it.", "लिंक चुनकर कॉपी कीजिए।"],
-  share: ["Share radio on WhatsApp", "WhatsApp पर रेडियो भेजिए"],
+  share: ["Share radio on WhatsApp", "व्हाट्सऐप पर रेडियो भेजिए"],
   openRadio: ["Open radio", "रेडियो खोलिए"],
   demo: ["This demo is deleted after 24 hours.", "यह डेमो 24 घंटे बाद मिट जाता है।"],
   stations: ["Stations", "स्टेशन"],
+  addSomeone: ["Add someone", "किसी को जोड़िए"],
   add: ["Add station", "स्टेशन जोड़िए"],
   name: ["Name", "नाम"],
   relation: ["Relation and city (optional)", "रिश्ता और शहर (ज़रूरी नहीं)"],
@@ -143,8 +139,21 @@ function saved() {
 }
 let lang = saved() === "hi" ? "hi" : "en";
 
+// The demo family and the relation buttons. Names a family types itself stay as they typed them.
+const words = [
+  copy.son, copy.daughter, copy.grandchild, copy.friend,
+  ["Sharma", "शर्मा"], ["Meera", "मीरा"], ["Rajesh", "राजेश"], ["Aarav", "आरव"], ["Sunita", "सुनीता"], ["Kabir", "कबीर"],
+  ["Grandson", "पोता"], ["Granddaughter", "पोती"],
+  ["Bengaluru", "बेंगलुरु"], ["Dubai", "दुबई"], ["Pune", "पुणे"], ["Jaipur", "जयपुर"], ["Toronto", "टोरंटो"]
+];
+
+export function local(text) {
+  const [from, to] = lang === "hi" ? [0, 1] : [1, 0];
+  return String(text ?? "").split(", ").map(part => words.find(w => w[from] === part)?.[to] ?? part).join(", ");
+}
+
 export function t(key, values = {}) {
-  return copy[key][lang === "hi" ? 1 : 0].replace(/\{(\w+)\}/g, (_, k) => values[k]);
+  return copy[key][lang === "hi" ? 1 : 0].replace(/\{(\w+)\}/g, (_, k) => local(values[k]));
 }
 
 export const isNewYear = title => /new year|नया साल|नए साल/i.test(title || "");

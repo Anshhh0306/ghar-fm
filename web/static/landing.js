@@ -8,10 +8,10 @@ view.sound(70);
 const button = document.querySelector("#try");
 let error = "";
 function render() {
-  const names = ["sampleMeera", "sampleRajesh", "sampleAarav", "sampleSunita", "sampleKabir"].map(k => t(k));
+  const names = ["Meera", "Rajesh", "Aarav", "Sunita", "Kabir"];
   view.stations(names.map((name, i) => ({ id: name, name, freq: [89.6, 93.2, 97.4, 101.2, 105.6][i] })));
   view.controls(97.4, true, false);
-  view.identify({ id: names[2], name: names[2], relation: t("sampleRelation") });
+  view.identify({ id: names[2], name: names[2], relation: "Grandson, Pune" });
   document.querySelector("#notice").textContent = error ? t(error) : "";
   button.textContent = t(button.disabled ? "loading" : "try");
 }

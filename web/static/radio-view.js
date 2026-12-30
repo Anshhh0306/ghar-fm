@@ -1,4 +1,4 @@
-import { t } from "./i18n.js";
+import { local, t } from "./i18n.js";
 import { neighbour } from "./controls.js";
 
 const icons = {
@@ -122,7 +122,7 @@ export function createRadio() {
         names.append(slot);
       }
       const button = slot.firstChild;
-      button.firstChild.textContent = button.title = station.name;
+      button.firstChild.textContent = button.title = local(station.name);
       button.dataset.id = station.id;
       button.classList.toggle("fresh", !!history?.hasNew(station));
     });
@@ -153,7 +153,7 @@ export function createRadio() {
       const button = find("#" + id);
       const target = neighbour(freq, list, direction);
       button.disabled = locked || !target;
-      const label = target?.name || "";
+      const label = local(target?.name);
       if (button.lastElementChild.textContent !== label) button.lastElementChild.textContent = label;
       button.setAttribute("aria-label", target ? t("goTo", target) : t(id));
     }
@@ -161,12 +161,12 @@ export function createRadio() {
   }
 
   function identify(station, status, headline, subtitle, live = false) {
-    const line = headline || station?.name || t("brand");
+    const line = headline || local(station?.name) || t("brand");
     if (name.textContent !== line) {
       name.firstChild.textContent = line;
       fitName(name);
     }
-    const sub = subtitle ?? (station ? station.relation : status);
+    const sub = subtitle ?? (station ? local(station.relation) : status);
     if (relation.textContent !== sub) relation.textContent = relation.title = sub;
     find("p b").hidden = !live;
     for (const label of names.querySelectorAll("button")) {
@@ -174,7 +174,7 @@ export function createRadio() {
       if (label.classList.contains("fresh")) label.setAttribute("aria-label", t("fresh", { name: label.title }));
       else label.removeAttribute("aria-label");
     }
-    const text = [Number(tune.getAttribute("aria-valuenow")).toFixed(1), station?.name, status].filter(Boolean);
+    const text = [Number(tune.getAttribute("aria-valuenow")).toFixed(1), local(station?.name), status].filter(Boolean);
     tune.setAttribute("aria-valuetext", text.join(", "));
   }
 
