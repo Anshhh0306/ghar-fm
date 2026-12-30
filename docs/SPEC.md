@@ -125,6 +125,8 @@ A valid key with the wrong role is 403. Something belonging to another family is
 
 ## Studio behaviour
 
+- From 1000px wide and 560px tall, the Studio fits one screen: links and wallpaper are menus, each station is a
+  row that opens, and only a long list scrolls inside its own card.
 - With no key: name the family, then show the two links with copy buttons and a WhatsApp share link for
   the radio link. Say plainly that anyone with a link can use it.
 - Add a station (name, relation). Record or pick a file for it, preview, then "Put on air".
