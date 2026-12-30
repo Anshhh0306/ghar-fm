@@ -1,4 +1,4 @@
-import { key, link, pathId, recall, remember, request, sendClip, watchFamily } from "./api.js";
+import { forget, key, link, pathId, recall, remember, renew, request, sendClip, watchFamily } from "./api.js";
 import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
 import { broadcastTitle, local, t, translate } from "./i18n.js";
@@ -43,7 +43,7 @@ function printLinks(radioKey) {
   $("#studioURL").value = link("studio", key());
   if (!radioKey) return;
   remember(radioKey, key());
-  $("#listener").hidden = $("#openRadio").hidden = false;
+  $("#listener").hidden = $("#share").hidden = $("#openRadio").hidden = false;
   const url = link("radio", radioKey);
   $("#radioURL").value = $("#openRadio").href = url;
   $("#share").href = "https://wa.me/?text=" + encodeURIComponent(url);
@@ -62,6 +62,27 @@ for (const button of document.querySelectorAll("[data-copy]")) {
       field.select();
       tell("manualCopy");
     }
+  };
+}
+
+for (const button of document.querySelectorAll("[data-renew]")) {
+  button.onclick = () => {
+    const role = button.dataset.renew;
+    if (active || !window.confirm(t(role === "radio" ? "sureRadioLink" : "sureStudioLink"))) return;
+    task(button, async () => {
+      const old = recall("radio", key());
+      const fresh = await renew(role);
+      if (old) forget(old);
+      if (role === "radio") {
+        history.replaceState({ radioKey: fresh }, "");
+        printLinks(fresh);
+        tell("linkReady");
+      } else {
+        if (old) remember(old, fresh);
+        history.replaceState({ radioKey: old }, "", link("studio", fresh));
+        location.reload();
+      }
+    });
   };
 }
 
@@ -231,7 +252,8 @@ function render() {
 
 function open(radioKey) {
   $("#welcome").hidden = true;
-  printLinks(radioKey ?? recall("radio", key()));
+  // Another tab may have made a newer link since this one was opened.
+  printLinks(recall("radio", key()) ?? radioKey);
   // These links cannot be recovered, so a new family sees them first.
   if (radioKey) $("#desk").hidden = !($("#links").open = true);
   issue = radioKey ? "" : "loading";

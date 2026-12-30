@@ -52,7 +52,7 @@ summary::after {
 #openRadio { width: 100% }
 .menu summary { padding: 0 16px; background: var(--key); border-radius: 14px; box-shadow: 0 6px var(--key-edge) }
 .panel { padding: 22px 4px 6px }
-#links .panel > p, #listener { margin-bottom: 18px }
+#links .panel > p, .links:not(:last-child) { margin-bottom: 18px }
 [name=station] { border-top: 2px solid var(--edge) }
 [name=station] summary { padding-block: 6px }
 [name=station] summary > * { min-width: 0; overflow-wrap: anywhere }
@@ -64,7 +64,8 @@ summary::after {
   gap: 14px;
 }
 .copy { margin: 6px 0 10px; flex-wrap: nowrap }
-.links { gap: 6px 20px; margin-top: 14px }
+.links { gap: 6px 20px; margin-top: 14px; justify-content: space-between }
+.links button { margin-left: auto }
 .links a { color: var(--knob); text-underline-offset: 4px }
 label { display: block }
 input {

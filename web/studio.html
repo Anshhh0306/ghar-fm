@@ -39,20 +39,22 @@
           <summary data-t="links"></summary>
           <div class="panel">
             <p data-t="private"></p>
-            <div id="listener" hidden>
-              <label for="radioURL" data-t="radioLink"></label>
-              <div class="copy">
-                <input id="radioURL" readonly>
-                <button data-copy="radioURL" data-t="copy"></button>
-              </div>
-              <div class="links">
-                <a id="share" target="_blank" rel="noopener noreferrer" data-t="share"></a>
-              </div>
+            <label for="radioURL" data-t="radioLink"></label>
+            <div class="copy" id="listener" hidden>
+              <input id="radioURL" readonly>
+              <button data-copy="radioURL" data-t="copy"></button>
+            </div>
+            <div class="links">
+              <a id="share" target="_blank" rel="noopener noreferrer" data-t="share" hidden></a>
+              <button data-renew="radio" data-t="newLink"></button>
             </div>
             <label for="studioURL" data-t="studioLink"></label>
             <div class="copy">
               <input id="studioURL" readonly>
               <button data-copy="studioURL" data-t="copy"></button>
+            </div>
+            <div class="links">
+              <button data-renew="studio" data-t="newLink"></button>
             </div>
           </div>
         </details>

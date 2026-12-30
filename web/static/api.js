@@ -17,6 +17,27 @@ export function forget(radio) {
     localStorage.removeItem("studio:" + radio);
   } catch { /* Storage may be disabled. */ }
 }
+// The new key is made here, not on the server. If the answer gets lost on the way,
+// this browser still holds the key and can check whether the swap happened.
+export async function renew(role) {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const fresh = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_");
+  try {
+    await request("links/" + role, "PUT", { key: fresh });
+  } catch (e) {
+    if (e.message !== "connection") throw e;
+    for (let tries = 0; ; tries++) {
+      try {
+        await request("family", "GET", undefined, { secret: fresh });
+        break;
+      } catch (check) {
+        if (check.message !== "connection" || tries === 9) throw e;
+        await new Promise(done => setTimeout(done, 2000));
+      }
+    }
+  }
+  return fresh;
+}
 export const pathId = id => encodeURIComponent(id);
 
 function reason(status, path) {
