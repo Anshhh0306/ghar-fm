@@ -18,6 +18,7 @@ const showPhoto = photoLoader(wall.querySelector("img"));
 const action = document.querySelector("#action");
 const notice = document.querySelector("#notice");
 const demoActions = document.querySelector("#demoActions");
+const studioLink = document.querySelector("#demoStudio");
 const demoNote = document.querySelector("#demo");
 const addVoice = document.querySelector("#addVoice");
 const dialFull = document.querySelector("#dialFull");
@@ -35,7 +36,7 @@ let freq = 98, level = 70, offset = 0;
 let on = false, warm = false, live = false, interrupted = false;
 let countdown = 0, hushed = false, airing = false, closing = false, lastItem, lastCue;
 let startTimer, pendingClock;
-let demoKey, scheduling = false, lock, requestingLock = false;
+let studioKey, scheduling = false, lock, requestingLock = false;
 let adding = false, highlight = false, pendingStation;
 let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
 const now = () => Date.now() + offset;
@@ -103,18 +104,19 @@ function render() {
   }
   action.classList.toggle("recording", mode === "recording");
   action.disabled = !family || ["loading", "sending", "sent"].includes(state);
-  demoActions.hidden = !demoKey;
+  demoActions.hidden = !family;
   demoNote.hidden = !family?.demo;
   // Keep the cabinet in place when the demo controls disappear at zero.
   demoActions.classList.toggle("airing", airing && !voice.active);
-  if (demoKey) {
+  if (family) {
     const full = stations().length >= 12;
     dialFull.hidden = !full;
     if (full) addVoice.setAttribute("aria-describedby", "dialFull");
     else addVoice.removeAttribute("aria-describedby");
     addVoice.disabled = full || !!state || scheduling || !!pendingStation;
     phone.disabled = busy();
-    hear.disabled = hearTogether.disabled = busy() || scheduling || airing;
+    // Only the Studio key may replace a planned show.
+    hear.disabled = hearTogether.disabled = busy() || scheduling || airing || (!studioKey && family.broadcast?.ends_at_ms > now());
     hear.classList.toggle("accent", highlight);
   }
   power.disabled = busy() || !!draft || !family;
@@ -306,7 +308,7 @@ function recordFailed(message) {
 }
 
 async function beginRecording(forDial = false) {
-  if (forDial && !demoKey) return;
+  if (forDial && !family) return;
   const to = station?.id ?? "";
   adding = forDial;
   feedback = "";
@@ -318,12 +320,12 @@ async function beginRecording(forDial = false) {
       if (!forDial) { draft = { ...clip, to }; send(); return; }
       adding = false;
       state = "";
-      if (!demoKey) { engine.volume(level); render(); return; }
-      voice.open(clip, demoKey, airing || closing);
+      if (!family) { engine.volume(level); render(); return; }
+      voice.open(clip, studioKey ?? key(), airing || closing);
       if (airing || closing) engine.volume(level);
       render();
     }, recordFailed);
-    if (forDial && !demoKey) { stopRecording(); return; }
+    if (forDial && !family) { stopRecording(); return; }
     state = "recording";
     render();
     if (forDial) action.focus();
@@ -378,11 +380,11 @@ action.onclick = () => {
 };
 power.onclick = () => on ? turnOff() : activate();
 addVoice.onclick = () => {
-  if (!demoKey || state || stations().length >= 12 || !activate(true)) return;
+  if (!family || state || stations().length >= 12 || !activate(true)) return;
   beginRecording(true);
 };
 hear.onclick = hearTogether.onclick = async () => {
-  if (!demoKey || airing || scheduling) return;
+  if (!family || airing || scheduling) return;
   const planned = family.broadcast?.starts_at_ms > now() + 60000;
   if (planned && !window.confirm(t("replaceShow", { title: broadcastTitle(family.broadcast.title) }))) return;
   if (!activate()) return;
@@ -394,7 +396,7 @@ hear.onclick = hearTogether.onclick = async () => {
   render();
   try {
     const data = { title: t(family.demo ? "newYear" : "familyTime"), starts_at_ms: Math.round(now() + 12000) };
-    const { value } = await request("broadcast", "PUT", data, { secret: demoKey });
+    const { value } = await request("broadcast", "PUT", data, { secret: studioKey ?? key() });
     if (family) {
       family.broadcast = value;
       tick(true);
@@ -403,7 +405,7 @@ hear.onclick = hearTogether.onclick = async () => {
   finally { scheduling = false; render(); }
 };
 phone.onclick = () => {
-  if (!demoKey || !desktop.matches) return;
+  if (!family || !desktop.matches) return;
   try { drawCode(document.querySelector("#qr"), second.href); }
   catch { window.prompt(t("manualCopy"), second.href); return; }
   phoneDialog.showModal();
@@ -411,7 +413,7 @@ phone.onclick = () => {
 phoneDialog.querySelector(".close").onclick = () => phoneDialog.close();
 desktop.addEventListener("change", () => { if (!desktop.matches) phoneDialog.close(); });
 document.querySelector("#copy").onclick = async event => {
-  if (!demoKey) return;
+  if (!family) return;
   const button = event.currentTarget;
   try {
     await navigator.clipboard.writeText(second.href);
@@ -461,7 +463,7 @@ window.addEventListener("pageshow", wake);
 window.addEventListener("pagehide", () => { if (state === "recording") stopRecording(); });
 
 function clearDemo() {
-  demoKey = pendingStation = null;
+  studioKey = pendingStation = null;
   highlight = false;
   if (feedback === "hearYourself") feedback = "";
   if (voice.active) {
@@ -470,7 +472,7 @@ function clearDemo() {
   }
   phoneDialog.close();
   second.removeAttribute("href");
-  document.querySelector("#demoStudio").removeAttribute("href");
+  studioLink.removeAttribute("href");
 }
 
 function receive(data) {
@@ -486,11 +488,10 @@ function receive(data) {
   if (first) {
     const middle = nearestStation(98, stations());
     if (middle) freq = middle.freq + (middle.freq < 89 ? .95 : -.95);
-    demoKey = recall("studio", key());
-    if (demoKey) {
-      document.querySelector("#demoStudio").href = link("studio", demoKey);
-      second.href = link("radio", key());
-    }
+    studioKey = recall("studio", key());
+    studioLink.hidden = !studioKey;
+    if (studioKey) studioLink.href = link("studio", studioKey);
+    second.href = link("radio", key());
   }
   if (!live) tune(freq);
   tick(JSON.stringify(prior) !== JSON.stringify(data.broadcast));

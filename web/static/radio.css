@@ -127,6 +127,7 @@ body { --width: 490px; --gap: clamp(12px, 100svh - 778px, 66px) }
 }
 #demoActions.airing:not(:focus-within) { visibility: hidden }
 #demoActions > * { padding: 6px; overflow-wrap: anywhere }
+#copy:has(+ [hidden]) { grid-column: 1/-1 }
 #demoActions p, #demo {
   grid-column: 1/-1;
   width: fit-content;
@@ -184,6 +185,7 @@ dialog button { padding: 6px 12px; overflow-wrap: anywhere }
 @keyframes slideUp { from { transform: translateY(100%) } }
 @media (min-width: 800px) {
   #demoActions { grid-template-columns: 1.1fr 1.6fr 1.6fr .7fr }
+  #demoActions:has(#demoStudio[hidden]) { grid-template-columns: 1fr 1.4fr 1.4fr }
   #phone { display: inline-flex }
   #hear [data-t="hearNow"] { display: block }
   #copy, #hear [data-t="hear"] { display: none }

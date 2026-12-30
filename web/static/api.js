@@ -1,6 +1,6 @@
 export const key = () => location.hash.slice(1);
 export const link = (page, secret) => `${location.origin}/${page}#${secret}`;
-// The browser that made the family knows both keys. On any other device the radio link opens a plain radio.
+// The browser that made the family knows both keys, so its radio can link back to the Studio.
 export function remember(radio, studio) {
   try {
     localStorage.setItem("studio:" + radio, studio);
