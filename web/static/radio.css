@@ -257,6 +257,31 @@ dialog button { padding: 6px 12px; overflow-wrap: anywhere }
   #addVoice, #hear { font-size: 20px }
   #notice { padding-inline: 8px }
 }
+/* Most laptops: everything on one screen, growing with the window from 600px to 700px tall. */
+@media (min-width: 800px) and (min-height: 541px) and (max-height: 901px) {
+  body { --more: clamp(0px, 100svh - 600px, 100px); --gap: calc(10px + var(--more) * .08); padding-block: 12px 8px; position: relative }
+  #set { padding: 14px 18px }
+  .dial { height: calc(104px + var(--more) * .2) }
+  .names { --top: calc(22px + var(--more) * .06); --step: calc(41px + var(--more) * .08); --height: 40px; font-size: 24px }
+  .names.dense { --top: 23px; --step: calc(27px + var(--more) * .06); --height: 26px; font-size: 20px }
+  .readout { height: calc(86px + var(--more) * .22); padding: 4px 0 0 8px; --sub: 34px }
+  .readout h1 { font-size: calc(50px + var(--more) * .22) }
+  .readout p { font-size: 25px }
+  .countdown .readout h1 { font-size: calc(78px + var(--more) * .22) }
+  .controls { margin-top: 4px }
+  #tuning { width: calc(134px + var(--more) * .3) }
+  .sound { margin: 6px 0 4px }
+  .primary { height: calc(62px + var(--more) * .12); margin-top: calc(18px + var(--more) * .04); font-size: 28px }
+  .hint { margin-top: 14px }
+  #demoActions { margin-top: 10px }
+  #addVoice, #hear { min-height: 56px; font-size: 21px }
+  #demo { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); margin: 0 }
+  .landing main > h1 { margin-top: 20px; font-size: 32px }
+  .landing .actions { margin: 14px 0 }
+  #try { height: 60px }
+  dialog { padding-block: 18px }
+  #qr { width: min(280px, 100svh - 390px); height: auto }
+}
 @media (min-width: 740px) and (max-height: 540px) {
   body { padding: 3px 16px; --gap: 5px }
   .brand, #language { height: 40px; line-height: 42px }
