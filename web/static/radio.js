@@ -1,4 +1,4 @@
-import { forget, key, link, recall, request, sendClip, watchFamily } from "./api.js";
+import { forget, isDemo, key, link, recall, request, sendClip, watchFamily } from "./api.js";
 import { broadcastTitle, cover, isNewYear, local, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
@@ -22,6 +22,7 @@ const notice = document.querySelector("#notice");
 const demoActions = document.querySelector("#demoActions");
 const studioLink = document.querySelector("#demoStudio");
 const demoNote = document.querySelector("#demo");
+const demoAgain = document.querySelector("#demoAgain");
 const addVoice = document.querySelector("#addVoice");
 const dialFull = document.querySelector("#dialFull");
 const hear = document.querySelector("#hear");
@@ -42,7 +43,7 @@ let startTimer, pendingClock;
 let started, left;
 let studioKey, scheduling = false, lock, requestingLock = false;
 let adding = false, highlight = false, pendingStation;
-let problem = "", status = "", feedback = "", state = "", stopRecording, draft;
+let over = false, problem = "", status = "", feedback = "", state = "", stopRecording, draft;
 const now = () => Date.now() + offset;
 const celebrate = fireworks(root, now);
 const busy = () => ["recording", "loading", "sending"].includes(state);
@@ -78,11 +79,12 @@ const tour = guide("radio", [
   { at: ["#phone"], text: () => "guidePhone", when: () => desktop.matches },
   { at: ["#hear"], text: () => "guideHear" },
   { at: ["#guide"], text: () => "guideEnd" }
-], { blocked: () => !!countdown || airing || closing });
+], { blocked: () => over || !!countdown || airing || closing });
 
 function hint(title) {
   if (state === "sent") return me.name ? t("sentAs", { name: me.name }) : "";
   if (state === "recording") return t("speaking");
+  if (over) return key() ? t("demoOver") : "";
   const audioIssue = ["badAudio", "connection", "loading"].includes(status) ? status
     : station && !station.messages.length && !live ? "empty" : "";
   const message = feedback || problem || (on && audioIssue);
@@ -108,26 +110,27 @@ function render() {
       && !busy() && (!voice.active || live) && !interrupted && level && history.remember(player.sounding)) {
     view.stations(stations(), history);
   }
-  const instruction = !family ? t(problem === "wrongKey" ? "badLink" : "loading")
+  const instruction = !family ? t(over ? "forFamily" : "loading")
     : !stations().length ? t("silent") : t("hint");
   const tuned = on && station;
   const description = tuned ? (status ? t(status) : "") : instruction;
   view.identify(tuned, description, headline || (!on && local(family?.name)), headline ? "" : undefined, live);
-  const mode = state || (problem === "wrongKey" ? "badLink" : !on ? countdown ? "almost" : "on"
+  const mode = state || (over ? "start" : !on ? countdown ? "almost" : "on"
     : interrupted ? "resume" : station ? "speak" : "reply");
   const symbol = { on: "power", almost: "power", resume: "power", recording: "stop", sent: "done" }[mode] || "mic";
   const label = t(adding && mode === "recording" ? "stop" : mode, { name: station?.name });
   if (action.textContent !== label) {
-    action.innerHTML = icon(symbol);
+    action.innerHTML = over ? "" : icon(symbol);
     const text = document.createElement("span");
     text.textContent = label;
     text.classList.toggle("long", label.length > 24);
     action.append(text);
   }
   action.classList.toggle("recording", mode === "recording");
-  action.disabled = !family || ["loading", "sending", "sent"].includes(state);
+  action.disabled = !family && !over || ["loading", "sending", "sent"].includes(state);
   demoActions.hidden = !family;
   demoNote.hidden = !family?.demo;
+  demoAgain.hidden = !over;
   // Keep the cabinet in place when the demo controls disappear at zero.
   demoActions.classList.toggle("airing", airing && !voice.active);
   replies.render(family?.replies);
@@ -404,7 +407,8 @@ async function send() {
 }
 
 action.onclick = () => {
-  if (state === "recording") {
+  if (over) location.assign("/studio");
+  else if (state === "recording") {
     state = adding ? "loading" : "sending";
     render();
     stopRecording();
@@ -557,6 +561,20 @@ function receive(data) {
   if (first && !location.search) tour.open();
 }
 
+// Nobody's radio: the demo behind this link has ended, or there was no link at all.
+function showStart() {
+  if (over) return;
+  over = true;
+  root.classList.add("empty");
+  cover("");
+  render();
+  guide("start", [
+    { at: ["#set"], text: () => "guideRadio" },
+    { at: ["#demoAgain"], text: () => "guideExample" },
+    { at: ["#action"], text: () => "guideStart", must: true }
+  ]).open();
+}
+
 translate(() => {
   view.stations(stations(), history);
   render();
@@ -564,7 +582,6 @@ translate(() => {
 if (key()) {
   watchFamily("radio", receive, message => {
     problem = message;
-    if (message === "wrongKey") cover("gone");
     if (problem === "wrongKey") {
       if (state === "recording") stopRecording();
       if (on) turnOff();
@@ -576,6 +593,8 @@ if (key()) {
       forget(key());
       tick(true);
       view.stations([]);
+      if (isDemo()) showStart();
+      else cover("gone");
     }
     render();
   }, now);
@@ -583,7 +602,5 @@ if (key()) {
   setInterval(measure, 120000);
   setInterval(tick, 100);
 } else {
-  problem = "wrongKey";
-  cover("gone");
-  render();
+  showStart();
 }

@@ -23,11 +23,12 @@ const copy = {
   playing: ["playing", "चल रहा है"],
   empty: ["No messages yet.", "अभी कोई संदेश नहीं है।"],
   silent: ["No stations yet.", "अभी कोई स्टेशन नहीं है।"],
-  badLink: ["Check your link", "लिंक जाँचिए"],
   slow: ["Slow internet. Still trying…", "इंटरनेट धीमा है। कोशिश जारी है…"],
-  gone: ["This radio is no longer here.", "यह रेडियो अब यहाँ नहीं है।"],
-  goneWhy: ["A demo lasts 72 hours. If this is your family’s radio, ask them for the new link.", "डेमो 72 घंटे चलता है। अगर यह आपके परिवार का रेडियो है, तो उनसे नया लिंक माँगिए।"],
-  openNew: ["Open a new demo", "नया डेमो खोलिए"],
+  gone: ["This radio doesn’t exist.", "यह रेडियो मौजूद नहीं है।"],
+  goneWhy: ["Talk with your family. They can send you the right link.", "अपने परिवार से बात कीजिए। वे आपको सही लिंक भेज देंगे।"],
+  demoOver: ["This demo ended after 72 hours.", "यह डेमो 72 घंटे बाद ख़त्म हो गया।"],
+  forFamily: ["A radio for your family", "आपके परिवार के लिए रेडियो"],
+  demoAgain: ["Hear a new demo", "नया डेमो सुनिए"],
   loading: ["Just a moment…", "बस एक पल…"],
   speak: ["Speak to {name}", "{name} से बात कीजिए"],
   reply: ["Speak back", "जवाब दीजिए"],
@@ -178,6 +179,9 @@ const copy = {
   guidePhone: ["Your phone can be a second radio. Press here and scan the code.", "आपका फ़ोन दूसरा रेडियो बन सकता है। यहाँ दबाइए और कोड स्कैन कीजिए।"],
   guideHear: ["Press here, and every radio plays the whole family together.", "यहाँ दबाइए, और हर रेडियो पर पूरा परिवार एक साथ सुनाई देगा।"],
   guideEnd: ["That’s everything. The guide stays here if you need it again.", "बस, इतना ही। ज़रूरत हो तो गाइड यहीं मिलेगी।"],
+  guideRadio: ["This is a family radio. Everyone in the family gets a place on the dial, and turning the knob plays their voice.", "यह परिवार का रेडियो है। परिवार में हर किसी की डायल पर अपनी जगह होती है, और घुंडी घुमाने पर उनकी आवाज़ आती है।"],
+  guideExample: ["Want to hear how it sounds first? An example family is here.", "पहले सुनना चाहते हैं कि यह कैसा लगता है? यहाँ एक नमूना परिवार है।"],
+  guideStart: ["Press here to make one for your own family. You only need a name.", "अपने परिवार का रेडियो बनाने के लिए यहाँ दबाइए। बस एक नाम चाहिए।"],
   guideName: ["Type your family’s name, then press Create radio.", "अपने परिवार का नाम लिखिए, फिर “रेडियो बनाइए” दबाइए।"],
   guideLinks: ["Your links are here. Send the radio link to your family. Keep the Studio link for whoever manages the radio.", "आपके लिंक यहाँ हैं। रेडियो का लिंक परिवार को भेजिए। स्टूडियो का लिंक सिर्फ़ रेडियो सँभालने वाले के लिए रखिए।"],
   guideStation: ["Add each person here. Everyone gets their own station.", "यहाँ हर किसी को जोड़िए। सबका अपना स्टेशन होगा।"],
@@ -237,9 +241,9 @@ export function translate(refresh) {
   document.documentElement.lang = lang;
   document.title = t("brand");
   const toggle = document.querySelector("#language");
-  toggle.lang = lang === "hi" ? "en" : "hi";
-  toggle.textContent = lang === "hi" ? "English" : "हिंदी";
-  toggle.onclick = () => setLanguage(toggle.lang);
+  toggle.innerHTML = '<span lang="en">English</span><span lang="hi">हिंदी</span>';
+  toggle.querySelector(`[lang=${lang}]`).setAttribute("aria-current", "true");
+  toggle.onclick = () => setLanguage(lang === "hi" ? "en" : "hi");
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", t(el.dataset.label));
   refresh();

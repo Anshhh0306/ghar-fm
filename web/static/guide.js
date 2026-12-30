@@ -88,7 +88,7 @@ export function guide(name, all, { begin, blocked = () => false } = {}) {
     count.textContent = `${index + 1}/${steps.length}`;
     skip.textContent = t("skip");
     next.textContent = t(last ? "done" : "nextStep");
-    skip.hidden = last;
+    skip.hidden = last && !step.must;
     next.hidden = !!step.must;
     const box = el.getBoundingClientRect();
     for (const side of ["left", "top"]) ring.style.setProperty(side, box[side] - 7 + "px");

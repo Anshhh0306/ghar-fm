@@ -54,8 +54,8 @@ def generate_id() -> str:
     return secrets.token_hex(16)
 
 
-def generate_key() -> str:
-    return secrets.token_urlsafe(24)
+def generate_key(prefix: str = "") -> str:
+    return prefix + secrets.token_urlsafe(24)[len(prefix) :]
 
 
 def authenticate(
@@ -293,8 +293,9 @@ def create_demo_family(
     entries = _load_seed_entries(seed_dir)
 
     family_id = generate_id()
-    radio_key = generate_key()
-    studio_key = generate_key()
+    # The page reads the prefix to tell an ended demo from a radio that does not exist.
+    radio_key = generate_key("demo")
+    studio_key = generate_key("demo")
     audio_dir.mkdir(parents=True, exist_ok=True)
 
     written_ids: list[str] = []

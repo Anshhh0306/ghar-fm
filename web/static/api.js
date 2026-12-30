@@ -1,4 +1,6 @@
 export const key = () => location.hash.slice(1);
+// Demo keys start with "demo". A radio page without a key is the same: nobody's radio yet.
+export const isDemo = () => !key() || key().startsWith("demo");
 export const link = (page, secret) => `${location.origin}/${page}#${secret}`;
 // The browser that made the family knows both keys, so its radio can link back to the Studio.
 export function remember(radio, studio) {
@@ -21,7 +23,8 @@ export function forget(radio) {
 // this browser still holds the key and can check whether the swap happened.
 export async function renew(role) {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
-  const fresh = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_");
+  const random = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_");
+  const fresh = isDemo() ? "demo" + random.slice(4) : random;
   try {
     await request("links/" + role, "PUT", { key: fresh });
   } catch (e) {

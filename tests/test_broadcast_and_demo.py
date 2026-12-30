@@ -221,6 +221,9 @@ def test_demo_creation_and_72h_expiry_cleanup(app_ctx) -> None:
         demo1_resp = client.post("/api/demo")
         assert demo1_resp.status_code == 201, demo1_resp.text
         demo1_keys = demo1_resp.json()
+        # The page needs the prefix once the demo has ended.
+        for key in demo1_keys.values():
+            assert key.startswith("demo") and len(key) == 32
 
         fam1 = client.get(
             "/api/family", headers=auth_headers(demo1_keys["radio_key"])

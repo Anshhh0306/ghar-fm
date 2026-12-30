@@ -4,7 +4,8 @@
 
 Each family has two random keys, one for the radio and one for the studio. The key is the part of the link after
 `#`, which browsers do not send in page requests. The app sends it in the `X-Ghar-Key` header, and the server stores
-only its SHA-256 hash. A lost link cannot be recovered.
+only its SHA-256 hash. A lost link cannot be recovered. Demo keys start with `demo`, so the page can say that a demo
+has ended.
 
 **Anyone holding a link can use it.** Treat it like a house key. If one leaks, press **Make a new link** in the
 Studio: the old link stops working and nothing else is lost. Studio keys can delete, so share that link least.

@@ -1,4 +1,4 @@
-import { forget, key, link, pathId, recall, remember, renew, request, sendClip, watchFamily } from "./api.js";
+import { forget, isDemo, key, link, pathId, recall, remember, renew, request, sendClip, watchFamily } from "./api.js";
 import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
 import { broadcastTitle, cover, local, t, translate } from "./i18n.js";
@@ -12,7 +12,7 @@ const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFie
 }));
 const cards = new Map();
 let family, refresh, opened, issue = "", note = "", noteTimer;
-let active, endRecording;
+let active, endRecording, leaving = false;
 const clips = clipPlayer(tell);
 
 function notice() {
@@ -265,8 +265,10 @@ function open(radioKey) {
     render();
   }, message => {
     issue = message;
-    if (message === "wrongKey") cover("gone");
     if (message === "wrongKey") {
+      if (!isDemo()) cover("gone");
+      else if (!leaving) location.replace(link("radio", key()));
+      leaving = true;
       stopAudio();
       $("#desk").hidden = true;
       renderWallpaper({});
