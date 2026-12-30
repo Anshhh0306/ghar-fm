@@ -38,6 +38,8 @@ logs, and send it as the `X-Ghar-Key` header. No accounts, no cookies.
 
 ## API (JSON unless noted)
 
+A reply names its speaker in an `X-Ghar-By` header (percent-encoded UTF-8), so names stay out of server logs.
+
 Errors are `{"error": "short_code", "message": "plain sentence"}`. A missing or wrong key is 401.
 A valid key with the wrong role is 403. Something belonging to another family is 404, never 403.
 
@@ -51,9 +53,9 @@ A valid key with the wrong role is 403. Something belonging to another family is
 | `POST /api/stations` | both | `{"name": "Aarav", "relation": "Grandson, Pune"}` | 201 Station |
 | `DELETE /api/stations/{id}` | studio; radio only if empty | | 204, removes its messages and files |
 | `POST /api/stations/{id}/messages?duration_ms=9500` | studio; radio only the first | raw audio bytes | 201 Message |
-| `POST /api/replies?duration_ms=9500&to=STATION_ID` | radio | raw audio bytes | 201 Message |
+| `POST /api/replies?duration_ms=9500&to=STATION_ID&about=MESSAGE_ID` | radio | raw audio bytes | 201 Message |
 | `DELETE /api/messages/{id}` | studio | | 204 |
-| `GET /api/audio/{id}` | both; replies are studio only | | audio bytes, correct content type, `Cache-Control: private` |
+| `GET /api/audio/{id}` | both | | audio bytes, correct content type, `Cache-Control: private` |
 | `PUT /api/broadcast` | studio; radio if nothing is planned | `{"starts_at_ms": 0, "title": "New Year"}` | Broadcast |
 | `DELETE /api/broadcast` | studio | | 204 |
 | `PUT /api/wallpaper` | studio | `{"wallpaper": "marigold"}` | `{"wallpaper", "photo"}` |
@@ -66,7 +68,8 @@ A valid key with the wrong role is 403. Something belonging to another family is
 { "name": "Sharma", "role": "radio", "version": 12, "demo": false,
   "stations": [ { "id": "..", "name": "Aarav", "relation": "Grandson, Pune", "freq": 91.4,
                   "messages": [ { "id": "..", "duration_ms": 9500, "created_at_ms": 0 } ] } ],
-  "replies": [],            // studio only; a Message plus "to": a station name, "" for everyone, null if unknown
+  "replies": [],            // a Message plus "to": a station name, "" for everyone, null if unknown;
+                            // "by": who spoke, or null; "about_ms": when the message it answers was made, or null
   "wallpaper": "plain",     // plain, marigold, cracker, wood or photo
   "photo": null,            // id of the family photo, which changes with every upload
   "broadcast": null }       // or the object below
