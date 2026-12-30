@@ -36,6 +36,7 @@ tunes itself to the same broadcast, in every city.
 - Anyone with the radio link can add their voice, with no app or account. Only the Studio link can delete.
 - Anyone can step out of a family broadcast and back in. Whoever started it can stop it for everyone.
 - Everyone can hear the replies. Each one says who spoke, to whom, when, and which message it answers.
+- The first visit asks for a language, then offers a short guide that points at the real buttons and moves on as you use them. The Studio has its own. **Guide** at the top brings it back.
 - One language at a time. In Hindi, the demo family's names, relations and cities are in Hindi too.
 - On a laptop, the radio and the Studio each fit on one screen.
 
