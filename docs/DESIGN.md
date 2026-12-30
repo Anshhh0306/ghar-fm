@@ -10,7 +10,7 @@ never leave her wondering what to press. The family side can do more; her side s
 1. Whoever is speaking is the biggest thing on the screen.
 2. Buttons say what they do in words. The side buttons carry the name of the next person.
 3. Everything can be done with single taps. Turning the knob is a pleasure, never a requirement.
-4. Nothing moves. Wallpaper, countdown and midnight change colours behind and on the radio, not positions.
+4. Nothing moves. Wallpaper, countdown and broadcast change colours behind and on the radio, not positions.
 5. Text is at least 20px, on a solid colour, with a contrast of 7:1 or more. Targets are at least 54px.
 6. Flat, moulded shapes. No gloss, gradients, glow, wood photos or bevels. Depth is one hard lower edge,
    and it disappears when a key is pressed.
@@ -35,8 +35,9 @@ Type is Mukta, which has Latin and Devanagari in one voice: 800 for names, 600 f
 They sit behind the radio and never under text. Plain is the default. Marigold, Firecracker and Wood are
 drawn. Photo is the family's own picture. The family chooses in the Studio and her radio changes by itself.
 
-## Midnight
+## Family time and New Year
 
-The room and radio turn to night for the last minute and the dial stays lit. At zero a bell rings alone and
+The room and radio turn to night for the last minute of any broadcast and the dial stays lit. An ordinary
+family time is a countdown and then the voices. A broadcast named New Year adds more: at zero a bell rings alone and
 fireworks fill the screen for six seconds, then the first voice. They return with a rising bell phrase at
 the end, and then it is day again. With `prefers-reduced-motion` there are no fireworks or movement.

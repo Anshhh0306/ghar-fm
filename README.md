@@ -7,9 +7,10 @@
 Dadi knows how to use a radio. So her family became the stations. She turns one knob, hears static, and then her
 grandson. One red button lets her speak back. She never types, logs in or searches for a chat.
 
-On New Year's Eve every radio in the family tunes itself to the same broadcast, at the same moment, in every city.
+The family also picks a time: Sunday evening, her birthday, Diwali, New Year. At that moment every radio in the family
+tunes itself to the same broadcast, in every city.
 
-> **One radio. One midnight. The whole family in the same room.**
+> **One radio. One moment. The whole family in the same room.**
 
 ![The family broadcast on air](docs/images/on-air.png)
 
@@ -20,7 +21,8 @@ On New Year's Eve every radio in the family tunes itself to the same broadcast, 
 2. Turn it on, then drag the big knob until a voice comes through the static.
 3. Press **Add your voice**, talk, and say who you are. You are now a station on the dial.
 4. On a laptop, press **Use your phone as a second radio** and scan the code.
-5. Press **Hear the midnight broadcast now**. Both devices count down together, and your voice is in the show.
+5. Press **Hear the whole family together**. Both devices count down together, and your voice is in the show.
+   The demo plays the New Year special, with bells and fireworks. Other broadcasts keep to the voices.
 
 ![Adding your voice](docs/images/add-voice.png)
 
@@ -28,7 +30,7 @@ On New Year's Eve every radio in the family tunes itself to the same broadcast, 
 
 - Whoever is speaking is the biggest thing on the screen. The keys use words, and the side keys carry the next person's name.
 - Everything works with single taps. Turning the knob is a pleasure, never a requirement.
-- The keys never move: not at midnight, not when the family changes the wallpaper.
+- The keys never move: not during a broadcast, not when the family changes the wallpaper.
 - The family picks the wallpaper from the Studio, even their own photo, and her radio changes by itself.
 
 ## Why
@@ -58,7 +60,7 @@ more, because of the network and speaker delay (Bluetooth especially).
 |---|---|
 | `web/` | Plain HTML, CSS and JavaScript with no build step. The static, whistle and warm voice are made live with Web Audio. |
 | `server/` | FastAPI and SQLite. Audio is stored as files. |
-| `tests/`, `web/tests/` | 52 server tests and 32 browser logic tests. |
+| `tests/`, `web/tests/` | 52 server tests and 34 browser logic tests. |
 
 No AI runs in the app, so there is no quota to run out. English and Hindi throughout. Works with a keyboard and
 respects reduced motion. Privacy details are in [SECURITY.md](SECURITY.md).

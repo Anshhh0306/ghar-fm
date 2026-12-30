@@ -1,8 +1,8 @@
 # Ghar FM: build spec
 
 A family radio. Every station on the dial is a family member. A grandparent opens one link, turns one
-knob, hears static, then a grandchild's voice. One big button records a reply. On New Year's Eve the
-whole family hears the same broadcast at the same moment.
+knob, hears static, then a grandchild's voice. One big button records a reply. At a time the
+family picks, the whole family hears the same broadcast at the same moment.
 
 Built for hackmas (30-31 Dec 2026). Original code only. Libraries are allowed if permissively licensed
 and listed in the README. Never copy code from another project.
@@ -77,7 +77,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
 - Messages are newest first. `freq` is assigned by the server: 88.0-108.0 MHz, one decimal, at least
   1.2 MHz between stations. At most 12 stations per family.
 - Broadcast items: the newest message of each station in frequency order, 1200 ms of gap between them,
-  first offset 2500 ms so the opening bell rings alone. No messages gives 409. Deleting a message or station that is in the playlist removes
+  first offset 2500 ms so the New Year bell rings alone. No messages gives 409. Deleting a message or station that is in the playlist removes
   the broadcast.
 
 ## Limits and safety
@@ -128,7 +128,8 @@ A valid key with the wrong role is 403. Something belonging to another family is
   the radio link. Say plainly that anyone with a link can use it.
 - Add a station (name, relation). Record or pick a file for it, preview, then "Put on air".
 - Shows each station's messages with delete, the grandparent's replies with a play button, and a form to
-  schedule the broadcast (default: 1 January, 00:00:00 local time, so the last minute counts down to midnight).
+  schedule the broadcast (default: "Family time" at the next 8 pm, local time). A title with "New Year" in it
+  adds the bells and fireworks.
 
 ## Landing
 
