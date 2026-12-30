@@ -158,7 +158,29 @@ const copy = {
   confirmCancel: ["Cancel this broadcast?", "यह प्रसारण रद्द करें?"],
   ended: ["Broadcast ended", "प्रसारण पूरा हुआ"],
   needMessage: ["Put a message on air first.", "पहले कोई संदेश भेजिए।"],
-  invalid: ["Please check the details and try again.", "जानकारी जाँचकर फिर कोशिश कीजिए।"]
+  invalid: ["Please check the details and try again.", "जानकारी जाँचकर फिर कोशिश कीजिए।"],
+  guide: ["Guide", "गाइड"],
+  firstTime: ["First time here?", "पहली बार आए हैं?"],
+  oneMinute: ["A short guide can show you how it works, step by step.", "एक छोटी गाइड आपको एक-एक करके सब दिखा देगी।"],
+  showMe: ["Show me how", "मुझे दिखाइए"],
+  skip: ["Skip", "छोड़िए"],
+  nextStep: ["Next", "आगे"],
+  done: ["Done", "ठीक है"],
+  guideOn: ["Press the red button to turn on the radio.", "रेडियो चालू करने के लिए लाल बटन दबाइए।"],
+  guideKnob: ["Turn the knob slowly until you hear someone. You can also tap a name.", "घुंडी धीरे-धीरे घुमाइए, जब तक किसी की आवाज़ न आए। आप नाम भी दबा सकते हैं।"],
+  guideTalk: ["To answer, press the red button and talk. Press it again to send. If your browser asks for the microphone, allow it.", "जवाब देने के लिए लाल बटन दबाकर बोलिए। भेजने के लिए फिर दबाइए। ब्राउज़र माइक्रोफ़ोन के लिए पूछे तो अनुमति दीजिए।"],
+  guideAdd: ["Now put your own voice on the radio. Press here and say a few words.", "अब अपनी आवाज़ रेडियो पर डालिए। यहाँ दबाइए और कुछ बोलिए।"],
+  guideStop: ["Talk now. Press Stop when you finish.", "अब बोलिए। बात पूरी होने पर “रोकिए” दबाइए।"],
+  guidePhone: ["Your phone can be a second radio. Press here and scan the code.", "आपका फ़ोन दूसरा रेडियो बन सकता है। यहाँ दबाइए और कोड स्कैन कीजिए।"],
+  guideHear: ["Press here, and every radio plays the whole family together.", "यहाँ दबाइए, और हर रेडियो पर पूरा परिवार एक साथ सुनाई देगा।"],
+  guideEnd: ["That’s everything. The guide stays here if you need it again.", "बस, इतना ही। ज़रूरत हो तो गाइड यहीं मिलेगी।"],
+  guideName: ["Type your family’s name, then press Create radio.", "अपने परिवार का नाम लिखिए, फिर “रेडियो बनाइए” दबाइए।"],
+  guideLinks: ["Your links are here. Send the radio link to your family. Keep the Studio link for whoever manages the radio.", "आपके लिंक यहाँ हैं। रेडियो का लिंक परिवार को भेजिए। स्टूडियो का लिंक सिर्फ़ रेडियो सँभालने वाले के लिए रखिए।"],
+  guideStation: ["Add each person here. Everyone gets their own station.", "यहाँ हर किसी को जोड़िए। सबका अपना स्टेशन होगा।"],
+  guideRecord: ["Press Record and talk, or choose an audio file.", "“रिकॉर्ड कीजिए” दबाकर बोलिए, या आवाज़ की फ़ाइल चुनिए।"],
+  guidePublish: ["Listen first, then press Put on air.", "पहले सुनिए, फिर “सुनने के लिए भेजिए” दबाइए।"],
+  guidePlan: ["Pick a time here, and every radio plays everyone together.", "यहाँ समय चुनिए, और हर रेडियो पर सब एक साथ सुनाई देंगे।"],
+  guideOpen: ["Open the radio to hear it the way your family will.", "रेडियो खोलिए और वैसे सुनिए जैसे आपका परिवार सुनेगा।"]
 };
 
 function saved() {
@@ -190,17 +212,22 @@ export function broadcastTitle(title, closing = false) {
   return copy.newYear.includes(title) ? t(closing ? "happy" : "newYear") : title;
 }
 
+let redraw;
+export const chosen = () => !!saved();
+export function setLanguage(next) {
+  lang = next;
+  try { localStorage.setItem("ghar-lang", lang); } catch { /* Private browsing */ }
+  translate(redraw);
+}
+
 export function translate(refresh) {
+  redraw = refresh;
   document.documentElement.lang = lang;
   document.title = t("brand");
   const toggle = document.querySelector("#language");
   toggle.lang = lang === "hi" ? "en" : "hi";
   toggle.textContent = lang === "hi" ? "English" : "हिंदी";
-  toggle.onclick = () => {
-    lang = toggle.lang;
-    try { localStorage.setItem("ghar-lang", lang); } catch { /* Private browsing */ }
-    translate(refresh);
-  };
+  toggle.onclick = () => setLanguage(toggle.lang);
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", t(el.dataset.label));
   refresh();

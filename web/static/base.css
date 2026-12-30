@@ -40,8 +40,10 @@ body {
   --width: 940px;
 }
 header, main { max-width: var(--width); margin-inline: auto }
-header { display: flex; align-items: center; justify-content: space-between }
-h1, h2, h3, .primary, .brand, #language, [aria-pressed="true"] {
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+#guide { margin-left: auto }
+.night #guide { visibility: hidden }
+h1, h2, h3, .primary, .brand, #guide, #language, [aria-pressed="true"] {
   font-weight: 800;
   -webkit-text-stroke: .032em;
 }
@@ -63,7 +65,7 @@ button, .key {
 }
 button:disabled { cursor: default }
 :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px }
-.brand, #language, #notice {
+.brand, #guide, #language, #notice {
   display: block;
   background: var(--key);
   padding: 0 14px;
@@ -71,10 +73,10 @@ button:disabled { cursor: default }
   text-decoration: none;
   box-shadow: none;
 }
-.brand, #language { font-size: 25px; height: 46px; line-height: 48px; min-height: 0 }
-#language { position: relative }
-#language::after { content: ""; position: absolute; inset: -4px 0 }
-#language:active { transform: none }
+.brand, #guide, #language { font-size: 25px; height: 46px; line-height: 48px; min-height: 0 }
+#guide, #language { position: relative }
+#guide::after, #language::after { content: ""; position: absolute; inset: -4px 0 }
+#guide:active, #language:active { transform: none }
 .primary, .recording {
   background: var(--speak);
   color: white;
@@ -90,6 +92,48 @@ button:disabled { cursor: default }
 .wood { background-image: url("./wallpapers/wood.svg") }
 .plain, .photo { background: var(--wall) }
 .photo img { display: block; width: 100%; height: 100%; object-fit: cover }
+/* The guide dims everything except the control it is talking about, and never blocks a tap. */
+#guideRing {
+  position: fixed;
+  z-index: 3;
+  border: 4px solid var(--glass);
+  border-radius: 20px;
+  box-shadow: 0 0 0 200vmax rgb(15 31 58 / 55%);
+  pointer-events: none;
+}
+#guideBubble {
+  position: fixed;
+  z-index: 4;
+  width: min(400px, 100vw - 16px);
+  padding: 16px 18px 20px;
+  background: var(--key);
+  border-radius: 18px;
+  box-shadow: 0 6px var(--key-edge);
+  font-size: 22px;
+}
+#guideBubble div { display: flex; align-items: center; gap: 10px; margin-top: 12px }
+#guideBubble span { margin-right: auto; font-size: 18px }
+#guideBubble button { min-height: 48px; background: var(--body) }
+#guideBubble .accent { background: var(--knob); color: white; box-shadow: 0 6px var(--knob-edge) }
+#guideDialog {
+  width: min(100vw - 24px, 460px);
+  max-width: none;
+  margin: auto;
+  padding: 28px 24px 34px;
+  border: none;
+  border-radius: 24px;
+  background: var(--body);
+  color: var(--ink);
+  box-shadow: 0 8px var(--edge);
+  text-align: center;
+}
+#guideDialog::backdrop { background: rgb(15 31 58 / 65%) }
+#guideDialog h2 { font-size: 32px; margin: 0 0 8px }
+#guideDialog p { font-size: 22px }
+#guideDialog div { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px }
+#guideDialog button { width: 100%; font-size: 24px }
+#guideDialog div button { min-height: 84px; font-size: 29px; font-weight: 800 }
+#guideDialog .primary { height: 72px; margin: 22px 0 20px; font-size: 27px }
 @media (min-width: 740px) {
   body { padding: 22px clamp(18px, 5.66vw, 60px) 32px }
 }
