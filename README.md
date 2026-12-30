@@ -32,6 +32,7 @@ tunes itself to the same broadcast, in every city.
 - Everything works with single taps. Turning the knob is a pleasure, never a requirement.
 - The keys never move: not during a broadcast, not when the family changes the wallpaper.
 - The family picks the wallpaper from the Studio, even their own photo, and every radio changes together.
+- If a link leaks, the family makes a new one and the old one stops working. Nothing else is lost.
 - Anyone with the radio link can add their voice, with no app or account. Only the Studio link can delete.
 - Anyone can step out of a family broadcast and back in. Whoever started it can stop it for everyone.
 - Everyone can hear the replies. Each one says who spoke, to whom, when, and which message it answers.
@@ -67,7 +68,7 @@ more, because of the network and speaker delay (Bluetooth especially).
 |---|---|
 | `web/` | Plain HTML, CSS and JavaScript with no build step. The static, whistle and warm voice are made live with Web Audio. |
 | `server/` | FastAPI and SQLite. Audio is stored as files. |
-| `tests/`, `web/tests/` | 55 server tests and 35 browser logic tests. |
+| `tests/`, `web/tests/` | 56 server tests and 35 browser logic tests. |
 
 No AI runs in the app, so there is no quota to run out. English and Hindi throughout. Works with a keyboard and
 respects reduced motion. Privacy details are in [SECURITY.md](SECURITY.md).

@@ -50,6 +50,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
 | `POST /api/families` | - | `{"name": "Sharma"}` | 201 `{"radio_key", "studio_key"}` |
 | `POST /api/demo` | - | | 201, same shape. A fresh private family seeded from `server/seed/`, deleted after 24 h |
 | `GET /api/family` | both | | the Family object below |
+| `PUT /api/links/{radio or studio}` | studio | `{"key": "32 random characters"}` | 204, the old link stops working |
 | `POST /api/stations` | both | `{"name": "Aarav", "relation": "Grandson, Pune"}` | 201 Station |
 | `DELETE /api/stations/{id}` | studio; radio only if empty | | 204, removes its messages and files |
 | `POST /api/stations/{id}/messages?duration_ms=9500` | studio; radio only the first | raw audio bytes | 201 Message |
