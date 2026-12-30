@@ -1,0 +1,23 @@
+# Security
+
+## How access works
+
+Each family has two random keys, one for the radio and one for the studio. The key is the part of the link after
+`#`, which browsers do not send in page requests. The app sends it in the `X-Ghar-Key` header, and the server stores
+only its SHA-256 hash. A lost link cannot be recovered.
+
+**Anyone holding a link can use it.** Treat it like a house key. Links cannot be changed or revoked yet.
+
+## What the server checks
+
+- Every request is limited to the family its key belongs to. Radio keys cannot read replies, and cannot add or delete.
+- Uploads are recognised by their content, not their name or declared type. Limit: 4 MB and 90 seconds.
+- Family creation and uploads are rate limited. Names are length-checked and shown as text, never as HTML.
+- Pages use a strict content security policy: no inline scripts and nothing loaded from other sites.
+- Demo families are deleted after 24 hours, when the next demo is created.
+
+Recordings are not end-to-end encrypted. Whoever runs the server can reach the files.
+
+## Reporting a problem
+
+Please open a GitHub issue without including a real family link.
