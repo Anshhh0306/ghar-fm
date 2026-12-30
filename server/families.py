@@ -1,0 +1,783 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import secrets
+import shutil
+import sqlite3
+from typing import Any, Literal
+
+from server.audio import (
+    MAX_AUDIO_BYTES,
+    remove_audio_files,
+    sniff_audio,
+    wav_duration_ms,
+)
+from server.db import transaction
+from server.errors import ApiError
+from server.limits import (
+    MAX_DURATION_MS,
+    MAX_MESSAGES_PER_FAMILY,
+    MAX_STATIONS_PER_FAMILY,
+    MIN_DURATION_MS,
+    validate_name,
+    validate_relation,
+)
+
+Role = Literal["radio", "studio"]
+
+DEMO_TTL_MS = 24 * 60 * 60 * 1000
+BROADCAST_GAP_MS = 1200
+MIN_FREQ_TENTHS = 880
+MAX_FREQ_TENTHS = 1080
+MIN_FREQ_GAP_TENTHS = 12
+SLOT_STEP_TENTHS = 17
+DEFAULT_SEED_DURATION_MS = 5000
+DEMO_FAMILY_NAME = "Sharma"
+
+
+@dataclass(frozen=True)
+class AuthContext:
+    family_id: str
+    role: Role
+    version: int
+
+
+def hash_key(key: str) -> str:
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def generate_id() -> str:
+    return secrets.token_hex(16)
+
+
+def generate_key() -> str:
+    return secrets.token_urlsafe(24)
+
+
+def authenticate(
+    conn: sqlite3.Connection,
+    raw_key: str | None,
+    now_ms: int,
+) -> AuthContext:
+    if not raw_key:
+        raise ApiError(401, "unauthorized", "Missing access key.")
+    key_hash = hash_key(raw_key)
+    row = conn.execute(
+        """
+        SELECT id, version, expires_at_ms,
+               CASE WHEN studio_key_hash = ? THEN 'studio' ELSE 'radio' END AS role
+        FROM families
+        WHERE studio_key_hash = ? OR radio_key_hash = ?
+        """,
+        (key_hash, key_hash, key_hash),
+    ).fetchone()
+    if row is None:
+        raise ApiError(401, "unauthorized", "Invalid access key.")
+    if row["expires_at_ms"] is not None and row["expires_at_ms"] <= now_ms:
+        raise ApiError(401, "unauthorized", "This demo family has expired.")
+    return AuthContext(
+        family_id=row["id"],
+        role=row["role"],
+        version=row["version"],
+    )
+
+
+def require_role(auth: AuthContext, required: Role) -> None:
+    if auth.role != required:
+        raise ApiError(
+            403,
+            "forbidden",
+            f"This action requires the {required} key.",
+        )
+
+
+def allocate_frequency_tenths(
+    family_id: str,
+    existing_tenths: list[int],
+) -> int:
+    # A 12-slot grid with 1.7 MHz step guarantees all 12 stations fit across any add/delete order.
+    base = MIN_FREQ_TENTHS + (int(family_id[:4], 16) % 14)
+    grid = [base + i * SLOT_STEP_TENTHS for i in range(MAX_STATIONS_PER_FAMILY)]
+    candidates = [
+        slot
+        for slot in grid
+        if all(abs(slot - cur) >= MIN_FREQ_GAP_TENTHS for cur in existing_tenths)
+    ]
+    if not candidates:
+        candidates = [
+            freq
+            for freq in range(MIN_FREQ_TENTHS, MAX_FREQ_TENTHS + 1)
+            if all(abs(freq - cur) >= MIN_FREQ_GAP_TENTHS for cur in existing_tenths)
+        ]
+    if not candidates:
+        raise ApiError(409, "station_limit", "No frequency slot is available.")
+    if not existing_tenths:
+        return candidates[len(candidates) // 3]
+    return max(
+        candidates,
+        key=lambda slot: (
+            min(abs(slot - cur) for cur in existing_tenths),
+            -abs(slot - 980),
+        ),
+    )
+
+
+def create_family(
+    conn: sqlite3.Connection,
+    *,
+    name: str,
+    now_ms: int,
+) -> dict[str, str]:
+    family_id = generate_id()
+    radio_key = generate_key()
+    studio_key = generate_key()
+    with transaction(conn):
+        conn.execute(
+            """
+            INSERT INTO families (
+                id, name, radio_key_hash, studio_key_hash,
+                version, demo, created_at_ms, expires_at_ms
+            ) VALUES (?, ?, ?, ?, 1, 0, ?, NULL)
+            """,
+            (
+                family_id,
+                name,
+                hash_key(radio_key),
+                hash_key(studio_key),
+                now_ms,
+            ),
+        )
+    return {"radio_key": radio_key, "studio_key": studio_key}
+
+
+def purge_expired_demos(
+    conn: sqlite3.Connection,
+    audio_dir: Path,
+    now_ms: int,
+) -> int:
+    message_ids: list[str] = []
+    with transaction(conn):
+        expired_rows = conn.execute(
+            """
+            SELECT id FROM families
+            WHERE demo = 1 AND expires_at_ms IS NOT NULL AND expires_at_ms <= ?
+            """,
+            (now_ms,),
+        ).fetchall()
+        if not expired_rows:
+            return 0
+        family_ids = [row["id"] for row in expired_rows]
+        placeholders = ",".join("?" for _ in family_ids)
+        msg_rows = conn.execute(
+            f"SELECT id FROM messages WHERE family_id IN ({placeholders})",
+            family_ids,
+        ).fetchall()
+        message_ids = [row["id"] for row in msg_rows]
+        conn.execute(
+            f"DELETE FROM families WHERE id IN ({placeholders})",
+            family_ids,
+        )
+    remove_audio_files(audio_dir, message_ids)
+    return len(family_ids)
+
+
+def _load_seed_entries(seed_dir: Path) -> list[dict[str, Any]]:
+    manifest_path = seed_dir / "seed.json"
+    if not manifest_path.is_file():
+        raise ApiError(
+            503,
+            "demo_unavailable",
+            "Demo seed data is not available.",
+        )
+    try:
+        raw_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ApiError(
+            503,
+            "demo_unavailable",
+            "Demo seed data could not be loaded.",
+        ) from exc
+    if not isinstance(raw_manifest, list) or not raw_manifest:
+        raise ApiError(
+            503,
+            "demo_unavailable",
+            "Demo seed data is empty.",
+        )
+
+    seed_root = seed_dir.resolve()
+    prepared: list[dict[str, Any]] = []
+    for item in raw_manifest[:MAX_STATIONS_PER_FAMILY]:
+        if not isinstance(item, dict):
+            raise ApiError(503, "demo_unavailable", "Demo seed entry is invalid.")
+        name = validate_name(item.get("name"))
+        relation = validate_relation(item.get("relation", ""))
+        rel_file = item.get("file")
+        if not isinstance(rel_file, str) or not rel_file:
+            raise ApiError(503, "demo_unavailable", "Demo seed audio file is missing.")
+        src_path = (seed_root / rel_file).resolve()
+        if not src_path.is_relative_to(seed_root) or not src_path.is_file():
+            raise ApiError(503, "demo_unavailable", "Demo seed audio file is missing.")
+        size_bytes = src_path.stat().st_size
+        if size_bytes <= 0 or size_bytes > MAX_AUDIO_BYTES:
+            raise ApiError(503, "demo_unavailable", "Demo seed audio file is invalid.")
+        with src_path.open("rb") as handle:
+            header = handle.read(12)
+        content_type = sniff_audio(header)
+        if content_type is None:
+            raise ApiError(503, "demo_unavailable", "Demo seed audio format is invalid.")
+
+        raw_dur = item.get("duration_ms")
+        if (
+            isinstance(raw_dur, int)
+            and not isinstance(raw_dur, bool)
+            and MIN_DURATION_MS <= raw_dur <= MAX_DURATION_MS
+        ):
+            duration_ms = raw_dur
+        elif content_type == "audio/wav":
+            measured = wav_duration_ms(src_path)
+            if measured is None:
+                duration_ms = DEFAULT_SEED_DURATION_MS
+            else:
+                duration_ms = max(MIN_DURATION_MS, min(MAX_DURATION_MS, measured))
+        else:
+            duration_ms = DEFAULT_SEED_DURATION_MS
+
+        prepared.append(
+            {
+                "name": name,
+                "relation": relation,
+                "src_path": src_path,
+                "content_type": content_type,
+                "size_bytes": size_bytes,
+                "duration_ms": duration_ms,
+            }
+        )
+    return prepared
+
+
+def create_demo_family(
+    conn: sqlite3.Connection,
+    *,
+    seed_dir: Path,
+    audio_dir: Path,
+    now_ms: int,
+) -> dict[str, str]:
+    purge_expired_demos(conn, audio_dir, now_ms)
+    entries = _load_seed_entries(seed_dir)
+
+    family_id = generate_id()
+    radio_key = generate_key()
+    studio_key = generate_key()
+    audio_dir.mkdir(parents=True, exist_ok=True)
+
+    written_ids: list[str] = []
+    try:
+        staged: list[dict[str, Any]] = []
+        existing_freqs: list[int] = []
+        for entry in entries:
+            station_id = generate_id()
+            message_id = generate_id()
+            freq_tenths = allocate_frequency_tenths(family_id, existing_freqs)
+            existing_freqs.append(freq_tenths)
+            shutil.copyfile(entry["src_path"], audio_dir / message_id)
+            written_ids.append(message_id)
+            staged.append(
+                {
+                    **entry,
+                    "station_id": station_id,
+                    "message_id": message_id,
+                    "freq_tenths": freq_tenths,
+                }
+            )
+
+        with transaction(conn):
+            conn.execute(
+                """
+                INSERT INTO families (
+                    id, name, radio_key_hash, studio_key_hash,
+                    version, demo, created_at_ms, expires_at_ms
+                ) VALUES (?, ?, ?, ?, 1, 1, ?, ?)
+                """,
+                (
+                    family_id,
+                    DEMO_FAMILY_NAME,
+                    hash_key(radio_key),
+                    hash_key(studio_key),
+                    now_ms,
+                    now_ms + DEMO_TTL_MS,
+                ),
+            )
+            for item in staged:
+                conn.execute(
+                    """
+                    INSERT INTO stations (
+                        id, family_id, name, relation, freq_tenths, created_at_ms
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        item["station_id"],
+                        family_id,
+                        item["name"],
+                        item["relation"],
+                        item["freq_tenths"],
+                        now_ms,
+                    ),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO messages (
+                        id, family_id, station_id, duration_ms,
+                        content_type, size_bytes, created_at_ms
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        item["message_id"],
+                        family_id,
+                        item["station_id"],
+                        item["duration_ms"],
+                        item["content_type"],
+                        item["size_bytes"],
+                        now_ms,
+                    ),
+                )
+    except BaseException:
+        remove_audio_files(audio_dir, written_ids)
+        raise
+
+    return {"radio_key": radio_key, "studio_key": studio_key}
+
+
+def get_family(conn: sqlite3.Connection, auth: AuthContext) -> dict[str, Any]:
+    fam = conn.execute(
+        "SELECT name, version, demo FROM families WHERE id = ?",
+        (auth.family_id,),
+    ).fetchone()
+    if fam is None:
+        raise ApiError(401, "unauthorized", "Invalid access key.")
+
+    station_rows = conn.execute(
+        """
+        SELECT id, name, relation, freq_tenths
+        FROM stations
+        WHERE family_id = ?
+        ORDER BY freq_tenths ASC
+        """,
+        (auth.family_id,),
+    ).fetchall()
+
+    msg_rows = conn.execute(
+        """
+        SELECT id, station_id, duration_ms, created_at_ms
+        FROM messages
+        WHERE family_id = ? AND station_id IS NOT NULL
+        ORDER BY created_at_ms DESC, seq DESC
+        """,
+        (auth.family_id,),
+    ).fetchall()
+    messages_by_station: dict[str, list[dict[str, Any]]] = {}
+    for row in msg_rows:
+        messages_by_station.setdefault(row["station_id"], []).append(
+            {
+                "id": row["id"],
+                "duration_ms": row["duration_ms"],
+                "created_at_ms": row["created_at_ms"],
+            }
+        )
+
+    stations = [
+        {
+            "id": row["id"],
+            "name": row["name"],
+            "relation": row["relation"],
+            "freq": round(row["freq_tenths"] / 10, 1),
+            "messages": messages_by_station.get(row["id"], []),
+        }
+        for row in station_rows
+    ]
+
+    if auth.role == "studio":
+        reply_rows = conn.execute(
+            """
+            SELECT id, duration_ms, created_at_ms
+            FROM messages
+            WHERE family_id = ? AND station_id IS NULL
+            ORDER BY created_at_ms DESC, seq DESC
+            """,
+            (auth.family_id,),
+        ).fetchall()
+        replies = [
+            {
+                "id": row["id"],
+                "duration_ms": row["duration_ms"],
+                "created_at_ms": row["created_at_ms"],
+            }
+            for row in reply_rows
+        ]
+    else:
+        replies = []
+
+    broadcast_row = conn.execute(
+        """
+        SELECT title, starts_at_ms, ends_at_ms
+        FROM broadcasts
+        WHERE family_id = ?
+        """,
+        (auth.family_id,),
+    ).fetchone()
+    broadcast: dict[str, Any] | None = None
+    if broadcast_row is not None:
+        item_rows = conn.execute(
+            """
+            SELECT message_id, station_id, offset_ms, duration_ms
+            FROM broadcast_items
+            WHERE family_id = ?
+            ORDER BY position ASC
+            """,
+            (auth.family_id,),
+        ).fetchall()
+        broadcast = {
+            "title": broadcast_row["title"],
+            "starts_at_ms": broadcast_row["starts_at_ms"],
+            "ends_at_ms": broadcast_row["ends_at_ms"],
+            "items": [
+                {
+                    "message_id": item["message_id"],
+                    "station_id": item["station_id"],
+                    "offset_ms": item["offset_ms"],
+                    "duration_ms": item["duration_ms"],
+                }
+                for item in item_rows
+            ],
+        }
+
+    return {
+        "name": fam["name"],
+        "role": auth.role,
+        "version": fam["version"],
+        "demo": bool(fam["demo"]),
+        "stations": stations,
+        "replies": replies,
+        "broadcast": broadcast,
+    }
+
+
+def create_station(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    name: str,
+    relation: str,
+    now_ms: int,
+) -> dict[str, Any]:
+    station_id = generate_id()
+    with transaction(conn):
+        existing_rows = conn.execute(
+            "SELECT freq_tenths FROM stations WHERE family_id = ?",
+            (family_id,),
+        ).fetchall()
+        if len(existing_rows) >= MAX_STATIONS_PER_FAMILY:
+            raise ApiError(
+                409,
+                "station_limit",
+                f"A family can have at most {MAX_STATIONS_PER_FAMILY} stations.",
+            )
+        existing_freqs = [row["freq_tenths"] for row in existing_rows]
+        freq_tenths = allocate_frequency_tenths(family_id, existing_freqs)
+        conn.execute(
+            """
+            INSERT INTO stations (
+                id, family_id, name, relation, freq_tenths, created_at_ms
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (station_id, family_id, name, relation, freq_tenths, now_ms),
+        )
+        conn.execute(
+            "UPDATE families SET version = version + 1 WHERE id = ?",
+            (family_id,),
+        )
+    return {
+        "id": station_id,
+        "name": name,
+        "relation": relation,
+        "freq": round(freq_tenths / 10, 1),
+        "messages": [],
+    }
+
+
+def delete_station(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    station_id: str,
+    audio_dir: Path,
+) -> None:
+    message_ids: list[str] = []
+    with transaction(conn):
+        exists = conn.execute(
+            "SELECT 1 FROM stations WHERE id = ? AND family_id = ?",
+            (station_id, family_id),
+        ).fetchone()
+        if exists is None:
+            raise ApiError(404, "not_found", "Station not found.")
+
+        msg_rows = conn.execute(
+            "SELECT id FROM messages WHERE family_id = ? AND station_id = ?",
+            (family_id, station_id),
+        ).fetchall()
+        message_ids = [row["id"] for row in msg_rows]
+
+        in_broadcast = conn.execute(
+            "SELECT 1 FROM broadcast_items WHERE family_id = ? AND station_id = ? LIMIT 1",
+            (family_id, station_id),
+        ).fetchone()
+        if in_broadcast is not None:
+            conn.execute(
+                "DELETE FROM broadcasts WHERE family_id = ?",
+                (family_id,),
+            )
+
+        conn.execute(
+            "DELETE FROM stations WHERE id = ? AND family_id = ?",
+            (station_id, family_id),
+        )
+        conn.execute(
+            "UPDATE families SET version = version + 1 WHERE id = ?",
+            (family_id,),
+        )
+    remove_audio_files(audio_dir, message_ids)
+
+
+def ensure_station_exists(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    station_id: str,
+) -> None:
+    row = conn.execute(
+        "SELECT 1 FROM stations WHERE id = ? AND family_id = ?",
+        (station_id, family_id),
+    ).fetchone()
+    if row is None:
+        raise ApiError(404, "not_found", "Station not found.")
+
+
+def ensure_message_capacity(conn: sqlite3.Connection, *, family_id: str) -> None:
+    row = conn.execute(
+        "SELECT COUNT(*) AS cnt FROM messages WHERE family_id = ?",
+        (family_id,),
+    ).fetchone()
+    if row is not None and row["cnt"] >= MAX_MESSAGES_PER_FAMILY:
+        raise ApiError(
+            409,
+            "message_limit",
+            f"A family can have at most {MAX_MESSAGES_PER_FAMILY} messages.",
+        )
+
+
+def insert_message(
+    conn: sqlite3.Connection,
+    *,
+    message_id: str,
+    family_id: str,
+    station_id: str | None,
+    duration_ms: int,
+    content_type: str,
+    size_bytes: int,
+    now_ms: int,
+) -> dict[str, Any]:
+    with transaction(conn):
+        if station_id is not None:
+            ensure_station_exists(conn, family_id=family_id, station_id=station_id)
+        ensure_message_capacity(conn, family_id=family_id)
+        conn.execute(
+            """
+            INSERT INTO messages (
+                id, family_id, station_id, duration_ms,
+                content_type, size_bytes, created_at_ms
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                message_id,
+                family_id,
+                station_id,
+                duration_ms,
+                content_type,
+                size_bytes,
+                now_ms,
+            ),
+        )
+        conn.execute(
+            "UPDATE families SET version = version + 1 WHERE id = ?",
+            (family_id,),
+        )
+    return {
+        "id": message_id,
+        "duration_ms": duration_ms,
+        "created_at_ms": now_ms,
+    }
+
+
+def delete_message(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    message_id: str,
+    audio_dir: Path,
+) -> None:
+    with transaction(conn):
+        row = conn.execute(
+            "SELECT id FROM messages WHERE id = ? AND family_id = ?",
+            (message_id, family_id),
+        ).fetchone()
+        if row is None:
+            raise ApiError(404, "not_found", "Message not found.")
+
+        in_broadcast = conn.execute(
+            "SELECT 1 FROM broadcast_items WHERE family_id = ? AND message_id = ? LIMIT 1",
+            (family_id, message_id),
+        ).fetchone()
+        if in_broadcast is not None:
+            conn.execute(
+                "DELETE FROM broadcasts WHERE family_id = ?",
+                (family_id,),
+            )
+
+        conn.execute(
+            "DELETE FROM messages WHERE id = ? AND family_id = ?",
+            (message_id, family_id),
+        )
+        conn.execute(
+            "UPDATE families SET version = version + 1 WHERE id = ?",
+            (family_id,),
+        )
+    remove_audio_files(audio_dir, [message_id])
+
+
+def get_audio_meta(
+    conn: sqlite3.Connection,
+    *,
+    auth: AuthContext,
+    message_id: str,
+) -> tuple[str, str]:
+    row = conn.execute(
+        "SELECT id, station_id, content_type FROM messages WHERE id = ? AND family_id = ?",
+        (message_id, auth.family_id),
+    ).fetchone()
+    if row is None:
+        raise ApiError(404, "not_found", "Audio not found.")
+    if row["station_id"] is None and auth.role != "studio":
+        raise ApiError(
+            403,
+            "forbidden",
+            "Replies can only be played with the studio key.",
+        )
+    return row["id"], row["content_type"]
+
+
+def put_broadcast(
+    conn: sqlite3.Connection,
+    *,
+    family_id: str,
+    title: str,
+    starts_at_ms: int,
+    now_ms: int,
+) -> dict[str, Any]:
+    with transaction(conn):
+        station_rows = conn.execute(
+            """
+            SELECT id FROM stations
+            WHERE family_id = ?
+            ORDER BY freq_tenths ASC
+            """,
+            (family_id,),
+        ).fetchall()
+
+        items: list[dict[str, Any]] = []
+        offset_ms = 0
+        for station in station_rows:
+            msg = conn.execute(
+                """
+                SELECT id, duration_ms
+                FROM messages
+                WHERE family_id = ? AND station_id = ?
+                ORDER BY created_at_ms DESC, seq DESC
+                LIMIT 1
+                """,
+                (family_id, station["id"]),
+            ).fetchone()
+            if msg is None:
+                continue
+            if items:
+                offset_ms += BROADCAST_GAP_MS
+            items.append(
+                {
+                    "message_id": msg["id"],
+                    "station_id": station["id"],
+                    "offset_ms": offset_ms,
+                    "duration_ms": msg["duration_ms"],
+                }
+            )
+            offset_ms += msg["duration_ms"]
+
+        if not items:
+            raise ApiError(
+                409,
+                "no_messages",
+                "Add at least one station message before scheduling a broadcast.",
+            )
+
+        ends_at_ms = starts_at_ms + offset_ms
+        conn.execute("DELETE FROM broadcasts WHERE family_id = ?", (family_id,))
+        conn.execute(
+            """
+            INSERT INTO broadcasts (
+                family_id, title, starts_at_ms, ends_at_ms, created_at_ms
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (family_id, title, starts_at_ms, ends_at_ms, now_ms),
+        )
+        conn.executemany(
+            """
+            INSERT INTO broadcast_items (
+                family_id, position, message_id, station_id, offset_ms, duration_ms
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    family_id,
+                    pos,
+                    item["message_id"],
+                    item["station_id"],
+                    item["offset_ms"],
+                    item["duration_ms"],
+                )
+                for pos, item in enumerate(items)
+            ],
+        )
+        conn.execute(
+            "UPDATE families SET version = version + 1 WHERE id = ?",
+            (family_id,),
+        )
+
+    return {
+        "title": title,
+        "starts_at_ms": starts_at_ms,
+        "ends_at_ms": ends_at_ms,
+        "items": items,
+    }
+
+
+def delete_broadcast(conn: sqlite3.Connection, *, family_id: str) -> None:
+    with transaction(conn):
+        cur = conn.execute(
+            "DELETE FROM broadcasts WHERE family_id = ?",
+            (family_id,),
+        )
+        if cur.rowcount > 0:
+            conn.execute(
+                "UPDATE families SET version = version + 1 WHERE id = ?",
+                (family_id,),
+            )
