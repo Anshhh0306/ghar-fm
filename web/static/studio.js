@@ -3,6 +3,7 @@ import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
 import { broadcastTitle, local, t, translate } from "./i18n.js";
 import { clipPlayer, formatDate, showMessages } from "./messages.js";
+import { guide, visible } from "./guide.js";
 
 const $ = selector => document.querySelector(selector);
 const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFields"), async () => {
@@ -317,6 +318,20 @@ document.addEventListener("click", closeMenus);
 document.addEventListener("keydown", closeMenus);
 window.addEventListener("pagehide", () => { endRecording?.(); stopAudio(); });
 translate(render);
+const recordings = () => family.stations.reduce((sum, s) => sum + s.messages.length, 0);
+const tour = guide("studio", [
+  { at: ["#familyForm"], text: () => "guideName", must: true, when: () => !key(), done: key },
+  { at: ["#links[open] .panel", "#links"], text: () => "guideLinks" },
+  { at: ["#addStation"], text: () => "guideStation", count: () => family.stations.length, done: before => family.stations.length > before },
+  {
+    at: [".publish", ".record", "#stations"], text: () => visible(".publish") ? "guidePublish" : "guideRecord",
+    skip: () => !family?.stations.length, count: recordings, done: before => recordings() > before
+  },
+  { at: ["#plan", "#scheduled"], text: () => "guidePlan" },
+  { at: ["#openRadio"], text: () => "guideOpen", skip: () => !visible("#openRadio") },
+  { at: ["#guide"], text: () => "guideEnd" }
+]);
 if (key()) open(history.state?.radioKey);
 else $("#welcome").hidden = false;
+tour.open();
 setInterval(() => { if (family?.broadcast) renderShow(); }, 3000);
