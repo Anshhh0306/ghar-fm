@@ -10,6 +10,7 @@ import sqlite3
 import threading
 import time
 from typing import Any
+from urllib.parse import unquote
 
 from fastapi import Depends, FastAPI, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -421,6 +422,8 @@ def create_app(
         request: Request,
         duration_ms: str | None = Query(default=None),
         to: str | None = Query(default=None),
+        about: str | None = Query(default=None),
+        x_ghar_by: str | None = Header(default=None),
         x_ghar_key: str | None = Header(default=None),
         conn: sqlite3.Connection = Depends(_get_db),
     ) -> JSONResponse:
@@ -434,6 +437,8 @@ def create_app(
             UPLOAD_WINDOW_S,
         )
         duration = validate_duration_ms(duration_ms)
+        # Percent-encoded in a header, so Hindi names fit and no name lands in a server log.
+        by = validate_name(unquote(x_ghar_by), "by") if x_ghar_by else None
         families.ensure_message_capacity(conn, family_id=auth.family_id)
 
         message_id = families.generate_id()
@@ -453,6 +458,8 @@ def create_app(
                 size_bytes=size_bytes,
                 now_ms=now_ms,
                 reply_to=to,
+                reply_by=by,
+                reply_about=about,
             )
         except BaseException:
             audio_path.unlink(missing_ok=True)

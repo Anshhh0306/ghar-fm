@@ -341,8 +341,8 @@ def create_demo_family(
                     """
                     INSERT INTO messages (
                         id, family_id, station_id, duration_ms,
-                        content_type, size_bytes, created_at_ms, reply_to
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        content_type, size_bytes, created_at_ms, reply_to, reply_by
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         item["message_id"],
@@ -353,6 +353,7 @@ def create_demo_family(
                         item["size_bytes"],
                         now_ms,
                         "" if item["reply"] else None,
+                        "Dadi" if item["reply"] else None,
                     ),
                 )
     except BaseException:
@@ -410,27 +411,26 @@ def get_family(conn: sqlite3.Connection, auth: AuthContext) -> dict[str, Any]:
         for row in station_rows
     ]
 
-    if auth.role == "studio":
-        reply_rows = conn.execute(
-            """
-            SELECT id, duration_ms, created_at_ms, reply_to
-            FROM messages
-            WHERE family_id = ? AND station_id IS NULL
-            ORDER BY created_at_ms DESC, seq DESC
-            """,
-            (auth.family_id,),
-        ).fetchall()
-        replies = [
-            {
-                "id": row["id"],
-                "duration_ms": row["duration_ms"],
-                "created_at_ms": row["created_at_ms"],
-                "to": row["reply_to"],
-            }
-            for row in reply_rows
-        ]
-    else:
-        replies = []
+    reply_rows = conn.execute(
+        """
+        SELECT id, duration_ms, created_at_ms, reply_to, reply_by, reply_about_ms
+        FROM messages
+        WHERE family_id = ? AND station_id IS NULL
+        ORDER BY created_at_ms DESC, seq DESC
+        """,
+        (auth.family_id,),
+    ).fetchall()
+    replies = [
+        {
+            "id": row["id"],
+            "duration_ms": row["duration_ms"],
+            "created_at_ms": row["created_at_ms"],
+            "to": row["reply_to"],
+            "by": row["reply_by"],
+            "about_ms": row["reply_about_ms"],
+        }
+        for row in reply_rows
+    ]
 
     broadcast_row = conn.execute(
         """
@@ -615,6 +615,8 @@ def insert_message(
     size_bytes: int,
     now_ms: int,
     reply_to: str | None = None,
+    reply_by: str | None = None,
+    reply_about: str | None = None,
     only_empty: bool = False,
 ) -> dict[str, Any]:
     with transaction(conn):
@@ -622,7 +624,14 @@ def insert_message(
             ensure_station_exists(conn, family_id=family_id, station_id=station_id)
             if only_empty:
                 ensure_station_empty(conn, station_id=station_id)
+        about_ms = None
         if reply_to:
+            row = conn.execute(
+                "SELECT created_at_ms FROM messages"
+                " WHERE id = ? AND station_id = ? AND family_id = ?",
+                (reply_about, reply_to, family_id),
+            ).fetchone()
+            about_ms = row["created_at_ms"] if row else None
             # Keep the name, so the reply still makes sense if the station goes.
             row = conn.execute(
                 "SELECT name FROM stations WHERE id = ? AND family_id = ?",
@@ -634,8 +643,8 @@ def insert_message(
             """
             INSERT INTO messages (
                 id, family_id, station_id, duration_ms,
-                content_type, size_bytes, created_at_ms, reply_to
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                content_type, size_bytes, created_at_ms, reply_to, reply_by, reply_about_ms
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 message_id,
@@ -646,6 +655,8 @@ def insert_message(
                 size_bytes,
                 now_ms,
                 reply_to,
+                reply_by,
+                about_ms,
             ),
         )
         conn.execute(
@@ -707,12 +718,6 @@ def get_audio_meta(
     ).fetchone()
     if row is None:
         raise ApiError(404, "not_found", "Audio not found.")
-    if row["station_id"] is None and auth.role != "studio":
-        raise ApiError(
-            403,
-            "forbidden",
-            "Replies can only be played with the studio key.",
-        )
     return row["id"], row["content_type"]
 
 

@@ -508,7 +508,14 @@ def test_old_database_without_wallpaper_columns_migrates_safely(
         assert data["photo"] is None
         studio = legacy_client.get("/api/family", headers=auth_headers(studio_key)).json()
         assert studio["replies"] == [
-            {"id": "old", "duration_ms": 900, "created_at_ms": 5, "to": None}
+            {
+                "id": "old",
+                "duration_ms": 900,
+                "created_at_ms": 5,
+                "to": None,
+                "by": None,
+                "about_ms": None,
+            }
         ]
 
         upd = legacy_client.put(

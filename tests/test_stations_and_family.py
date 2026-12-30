@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from fastapi.testclient import TestClient
 
 from server.db import open_connection
@@ -107,6 +109,32 @@ def test_messages_and_replies_newest_first(app_ctx) -> None:
             m1["id"],
         ]
         assert [r["id"] for r in fam["replies"]] == [r2["id"], r1["id"]]
+
+
+def test_reply_says_who_spoke_and_what_it_answers(client: TestClient) -> None:
+    radio_key, studio_key = create_family(client)
+    meera = create_station(client, studio_key, name="Meera")
+    kabir = create_station(client, studio_key, name="Kabir")
+    message = upload_message(client, studio_key, meera["id"])
+
+    def reply(by: str, to: str, about: str) -> int:
+        return client.post(
+            "/api/replies",
+            params={"duration_ms": 1000, "to": to, "about": about},
+            headers={**auth_headers(radio_key), "X-Ghar-By": by},
+            content=WAV_BYTES,
+        ).status_code
+
+    assert reply(quote("दादी"), meera["id"], message["id"]) == 201
+    # A message from another station is not what this reply answers.
+    assert reply("Rajesh", kabir["id"], message["id"]) == 201
+    assert reply("x" * 41, meera["id"], message["id"]) == 400
+
+    fam = client.get("/api/family", headers=auth_headers(radio_key)).json()
+    assert [(r["by"], r["to"], r["about_ms"]) for r in fam["replies"]] == [
+        ("Rajesh", "Kabir", None),
+        ("दादी", "Meera", message["created_at_ms"]),
+    ]
 
 
 def test_reply_keeps_the_name_it_was_for(client: TestClient) -> None:

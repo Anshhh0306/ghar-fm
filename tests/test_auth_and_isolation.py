@@ -104,7 +104,6 @@ def test_role_checks_return_403_on_wrong_role(client: TestClient) -> None:
         ),
         ("DELETE", f"/api/messages/{msg['id']}", {}),
         ("DELETE", f"/api/messages/{reply['id']}", {}),
-        ("GET", f"/api/audio/{reply['id']}", {}),
         ("PUT", "/api/broadcast", {"json": {"starts_at_ms": 0, "title": "NYE"}}),
         ("DELETE", "/api/broadcast", {}),
     ]
@@ -126,18 +125,19 @@ def test_role_checks_return_403_on_wrong_role(client: TestClient) -> None:
     )
     _assert_error_shape(resp_reply_as_studio, 403)
 
-    # Radio key CAN read family (with empty replies) and station audio
+    # Radio key CAN read family, station audio and replies
     fam_radio = client.get("/api/family", headers=auth_headers(radio_key))
     assert fam_radio.status_code == 200
     assert fam_radio.json()["role"] == "radio"
-    assert fam_radio.json()["replies"] == []
+    assert [r["id"] for r in fam_radio.json()["replies"]] == [reply["id"]]
 
-    audio_radio = client.get(
-        f"/api/audio/{msg['id']}",
-        headers=auth_headers(radio_key),
-    )
-    assert audio_radio.status_code == 200
-    assert audio_radio.content == WAV_BYTES
+    for heard in (msg, reply):
+        audio_radio = client.get(
+            f"/api/audio/{heard['id']}",
+            headers=auth_headers(radio_key),
+        )
+        assert audio_radio.status_code == 200
+        assert audio_radio.content == WAV_BYTES
 
     # Studio key CAN read family (with replies) and both station + reply audio
     fam_studio = client.get("/api/family", headers=auth_headers(studio_key))
