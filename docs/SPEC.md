@@ -48,7 +48,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
 | `GET /healthz` | - | | `{"ok": true}` |
 | `GET /api/time` | - | | `{"now_ms": 1767090000000}` |
 | `POST /api/families` | - | `{"name": "Sharma"}` | 201 `{"radio_key", "studio_key"}` |
-| `POST /api/demo` | - | | 201, same shape. A fresh private family seeded from `server/seed/`, deleted after 24 h |
+| `POST /api/demo` | - | | 201, same shape. A fresh private family seeded from `server/seed/`, deleted after 72 h |
 | `GET /api/family` | both | | the Family object below |
 | `PUT /api/links/{radio or studio}` | studio | `{"key": "32 random characters"}` | 204, the old link stops working |
 | `POST /api/stations` | both | `{"name": "Aarav", "relation": "Grandson, Pune"}` | 201 Station |

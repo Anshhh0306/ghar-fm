@@ -20,7 +20,7 @@ Studio: the old link stops working and nothing else is lost. Studio keys can del
 - The QR code for a second radio is drawn in the browser, so no other service sees the private link.
 - Family creation and uploads are rate limited. Names are length-checked and shown as text, never as HTML.
 - Pages use a strict content security policy: no inline scripts and nothing loaded from other sites.
-- Demo families are deleted after 24 hours, when the next demo is created.
+- Demo families are deleted after 72 hours, when the next demo is created.
 
 Recordings are not end-to-end encrypted. Whoever runs the server can reach the files.
 

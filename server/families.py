@@ -28,7 +28,7 @@ from server.limits import (
 
 Role = Literal["radio", "studio"]
 
-DEMO_TTL_MS = 24 * 60 * 60 * 1000
+DEMO_TTL_MS = 72 * 60 * 60 * 1000
 BROADCAST_GAP_MS = 1200
 BROADCAST_LEAD_MS = 2500  # Room for the New Year bell before the first voice.
 MIN_FREQ_TENTHS = 880

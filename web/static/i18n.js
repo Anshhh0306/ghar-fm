@@ -105,7 +105,7 @@ const copy = {
   manualCopy: ["Select the link and copy it.", "लिंक चुनकर कॉपी कीजिए।"],
   share: ["Share radio on WhatsApp", "व्हाट्सऐप पर रेडियो भेजिए"],
   openRadio: ["Open radio", "रेडियो खोलिए"],
-  demo: ["This demo is deleted after 24 hours.", "यह डेमो 24 घंटे बाद मिट जाता है।"],
+  demo: ["This demo is deleted after 72 hours.", "यह डेमो 72 घंटे बाद मिट जाता है।"],
   stations: ["Stations", "स्टेशन"],
   addSomeone: ["Add someone", "किसी को जोड़िए"],
   add: ["Add station", "स्टेशन जोड़िए"],

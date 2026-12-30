@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 
 from server.app import create_app
 from server.audio import sniff_audio, wav_duration_ms
-from server.families import DEMO_TTL_MS
 from tests.conftest import (
     auth_headers,
     create_family,
@@ -213,7 +212,7 @@ def test_make_placeholder_generates_five_valid_seed_wavs(tmp_path: Path) -> None
         assert dur is not None and 500 <= dur <= 90_000
 
 
-def test_demo_creation_and_24h_expiry_cleanup(app_ctx) -> None:
+def test_demo_creation_and_72h_expiry_cleanup(app_ctx) -> None:
     application, data_dir, clock = app_ctx
     with TestClient(application) as client:
         # Also create a permanent family to ensure demo expiry never touches it
@@ -240,14 +239,14 @@ def test_demo_creation_and_24h_expiry_cleanup(app_ctx) -> None:
             assert audio.status_code == 200
             assert audio.headers["content-type"].split(";")[0] == "audio/wav"
 
-        # Just before 24 h: demo1 is still active
-        clock.advance_ms(DEMO_TTL_MS - 60_000)
+        # Just before 72 h: demo1 is still active
+        clock.advance_ms(72 * 60 * 60 * 1000 - 60_000)
         still_ok = client.get(
             "/api/family", headers=auth_headers(demo1_keys["radio_key"])
         )
         assert still_ok.status_code == 200
 
-        # Past 24 h: demo1 keys are rejected with 401
+        # Past 72 h: demo1 keys are rejected with 401
         clock.advance_ms(120_000)
         expired_get = client.get(
             "/api/family", headers=auth_headers(demo1_keys["radio_key"])
