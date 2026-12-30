@@ -1,4 +1,4 @@
-import { key, link, request, sendClip, watchFamily } from "./api.js";
+import { key, link, recall, request, sendClip, watchFamily } from "./api.js";
 import { broadcastTitle, isNewYear, local, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
@@ -307,6 +307,7 @@ function recordFailed(message) {
 
 async function beginRecording(forDial = false) {
   if (forDial && !demoKey) return;
+  const to = station?.id ?? "";
   adding = forDial;
   feedback = "";
   state = "loading";
@@ -314,7 +315,7 @@ async function beginRecording(forDial = false) {
   render();
   try {
     stopRecording = await record(clip => {
-      if (!forDial) { draft = clip; send(); return; }
+      if (!forDial) { draft = { ...clip, to }; send(); return; }
       adding = false;
       state = "";
       if (!demoKey) { engine.volume(level); render(); return; }
@@ -381,7 +382,10 @@ addVoice.onclick = () => {
   beginRecording(true);
 };
 hear.onclick = hearTogether.onclick = async () => {
-  if (!demoKey || airing || scheduling || !activate()) return;
+  if (!demoKey || airing || scheduling) return;
+  const planned = family.broadcast?.starts_at_ms > now() + 60000;
+  if (planned && !window.confirm(t("replaceShow", { title: broadcastTitle(family.broadcast.title) }))) return;
+  if (!activate()) return;
   if (phoneDialog.open) phoneDialog.close();
   window.scrollTo(0, 0);
   highlight = false;
@@ -389,7 +393,7 @@ hear.onclick = hearTogether.onclick = async () => {
   feedback = "";
   render();
   try {
-    const data = { title: t("newYear"), starts_at_ms: Math.round(now() + 12000) };
+    const data = { title: t(family.demo ? "newYear" : "familyTime"), starts_at_ms: Math.round(now() + 12000) };
     const { value } = await request("broadcast", "PUT", data, { secret: demoKey });
     if (family) {
       family.broadcast = value;
@@ -479,18 +483,14 @@ function receive(data) {
   showPhoto(wall.className === "photo" ? data.photo : null);
   family.stations.sort((a,b) => a.freq - b.freq);
   view.stations(stations(), history);
-  if (!data.demo && demoKey) clearDemo();
   if (first) {
     const middle = nearestStation(98, stations());
     if (middle) freq = middle.freq + (middle.freq < 89 ? .95 : -.95);
-    const demo = document.querySelector("#demoStudio");
-    try {
-      demoKey = data.demo && sessionStorage.getItem("demo:" + key());
-      if (demoKey) {
-        demo.href = link("studio", demoKey);
-        second.href = link("radio", key());
-      }
-    } catch { /* Storage may be disabled. */ }
+    demoKey = recall("studio", key());
+    if (demoKey) {
+      document.querySelector("#demoStudio").href = link("studio", demoKey);
+      second.href = link("radio", key());
+    }
   }
   if (!live) tune(freq);
   tick(JSON.stringify(prior) !== JSON.stringify(data.broadcast));

@@ -1,5 +1,16 @@
 export const key = () => location.hash.slice(1);
 export const link = (page, secret) => `${location.origin}/${page}#${secret}`;
+// Only this tab learns both keys, so a radio opened from its own link stays a plain radio.
+export function remember(radio, studio) {
+  try {
+    sessionStorage.setItem("studio:" + radio, studio);
+    sessionStorage.setItem("radio:" + studio, radio);
+    return true;
+  } catch { return false; /* Storage may be disabled. */ }
+}
+export function recall(role, secret) {
+  try { return sessionStorage.getItem(role + ":" + secret); } catch { return null; }
+}
 export const pathId = id => encodeURIComponent(id);
 
 function reason(status, path) {
@@ -51,7 +62,7 @@ export const audioBytes = async id => (await request("audio/" + pathId(id), "GET
   { audio: true, timeout: 45000 })).value;
 
 export function sendClip(path, clip, secret) {
-  return request(path + "?duration_ms=" + clip.duration, "POST", clip.blob, { timeout: 90000, secret });
+  return request(path + "?duration_ms=" + clip.duration + (clip.to === undefined ? "" : "&to=" + pathId(clip.to)), "POST", clip.blob, { timeout: 90000, secret });
 }
 
 export function watchFamily(role, receive, error, now = Date.now) {

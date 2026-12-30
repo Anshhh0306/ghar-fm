@@ -44,7 +44,7 @@ export function publication(clip, secret) {
       saved = value.id;
     }
     const { value } = await request("family");
-    if (value.role !== "radio" || !value.demo) throw new Error("wrongKey");
+    if (value.role !== "radio") throw new Error("wrongKey");
     return { family: value, id: saved };
   }
   return { submit, get saved() { return !!saved; } };

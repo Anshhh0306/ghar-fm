@@ -93,7 +93,7 @@ audio { display: block; width: 100%; margin: 10px 0 }
 button:disabled { opacity: .7 }
 .remove { color: #901c16 }
 .message { border-top: 2px solid var(--edge); padding-block: 14px }
-.message p { flex: 1; min-width: 115px; font-size: 18px }
+.message p { flex: 1; min-width: 115px; font-size: 18px; white-space: pre-line }
 #wallFields { border: 0; padding: 0; min-width: 0 }
 #choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 12px; margin: 0 0 24px }
 #choices button { position: relative; min-width: 0; flex-direction: column; padding: 8px; gap: 8px; overflow-wrap: anywhere }

@@ -1,5 +1,5 @@
 import { translate, t } from "./i18n.js";
-import { request, link } from "./api.js";
+import { request, link, remember } from "./api.js";
 import { createRadio } from "./radio-view.js";
 
 const view = createRadio();
@@ -22,8 +22,7 @@ button.onclick = async () => {
   render();
   try {
     const { value } = await request("demo", "POST");
-    try { sessionStorage.setItem("demo:" + value.radio_key, value.studio_key); }
-    catch {
+    if (!remember(value.radio_key, value.studio_key)) {
       // Keep a way back to the demo studio when tab storage is disabled.
       const studio = document.createElement("a");
       studio.href = link("studio", value.studio_key);

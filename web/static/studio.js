@@ -1,4 +1,4 @@
-import { key, link, pathId, audioBytes, request, sendClip, watchFamily } from "./api.js";
+import { key, link, pathId, recall, remember, audioBytes, request, sendClip, watchFamily } from "./api.js";
 import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
 import { broadcastTitle, local, t, translate } from "./i18n.js";
@@ -45,6 +45,7 @@ async function task(button, job) {
 function printLinks(radioKey) {
   $("#studioURL").value = link("studio", key());
   if (!radioKey) return;
+  remember(radioKey, key());
   $("#listener").hidden = false;
   const url = link("radio", radioKey);
   $("#radioURL").value = $("#openRadio").href = url;
@@ -127,7 +128,8 @@ function messages(box, items, empty) {
     const [listen, del] = row.querySelectorAll("button");
     const stamp = formatDate(item.created_at_ms);
     const seconds = Math.round(item.duration_ms / 1000);
-    row.querySelector("p").textContent = stamp + " · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    const to = item.to ? t("to", { name: item.to }) + "\n" : item.to === "" ? t("toAll") + "\n" : "";
+    row.querySelector("p").textContent = to + stamp + " · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
     listen.textContent = t(playback?.id === id ? playback.source ? "stop" : "loading" : "play");
     listen.onclick = () => play(listen, id);
     del.textContent = t("delete");
@@ -285,7 +287,7 @@ function render() {
 
 function open(radioKey) {
   $("#welcome").hidden = true;
-  printLinks(radioKey);
+  printLinks(radioKey ?? recall("radio", key()));
   // These links cannot be recovered, so a new family sees them first.
   if (radioKey) $("#desk").hidden = !($("#links").open = true);
   issue = radioKey ? "" : "loading";
