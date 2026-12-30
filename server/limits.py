@@ -12,7 +12,7 @@ from fastapi import Request
 
 from server.errors import ApiError
 
-CREATE_FAMILY_LIMIT = 10
+CREATE_FAMILY_LIMIT = 40
 CREATE_FAMILY_WINDOW_S = 3600.0
 UPLOAD_LIMIT = 20
 UPLOAD_WINDOW_S = 60.0

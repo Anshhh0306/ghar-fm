@@ -53,13 +53,13 @@ def test_rate_limits_family_creation_and_uploads_per_ip(app_ctx) -> None:
         TestClient(application, client=("10.0.0.1", 50000)) as client_a,
         TestClient(application, client=("10.0.0.2", 50000)) as client_b,
     ):
-        # 10 family/demo creations per hour per IP (shared bucket)
-        for i in range(5):
+        # 40 family/demo creations per hour per IP (shared bucket)
+        for i in range(20):
             assert (
                 client_a.post("/api/families", json={"name": f"Fam {i}"}).status_code
                 == 201
             )
-        for _ in range(5):
+        for _ in range(20):
             assert client_a.post("/api/demo").status_code == 201
 
         limited_fam = client_a.post("/api/families", json={"name": "Over"})
@@ -258,9 +258,9 @@ def test_forged_forwarded_address_does_not_reset_the_rate_limit(
                 "/api/demo",
                 headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7:{4000 + i}"},
             ).status_code
-            for i in range(11)
+            for i in range(41)
         ]
-    assert codes == [201] * 10 + [429]
+    assert codes == [201] * 40 + [429]
 
 
 def test_oversized_json_is_refused(tmp_path: Path, seed_dir: Path) -> None:

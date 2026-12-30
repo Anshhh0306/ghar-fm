@@ -90,7 +90,7 @@ A valid key with the wrong role is 403. Something belonging to another family is
   `photo` without one is 409. An unknown wallpaper is 400.
 - File names are server-generated ids, never client input. Names are 1-40 characters and relations 0-60
   after trimming; reject control characters.
-- Rate limits, per IP and in memory: family and demo creation 10 per hour, uploads 20 per minute.
+- Rate limits, per IP and in memory: family and demo creation 40 per hour (judges may share one connection), uploads 20 per minute.
 - At most 200 messages per family.
 - Headers on every response: a CSP with `default-src 'self'`, `media-src 'self' blob:`, `img-src 'self' blob:`, no inline script
   or style; `Referrer-Policy: no-referrer`; `X-Content-Type-Options: nosniff`;
