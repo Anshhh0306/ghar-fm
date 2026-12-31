@@ -88,7 +88,8 @@ Open http://localhost:8000. Tests: `python -m pytest` and `node --test web/tests
 
 - The radio must be open and switched on to join a broadcast. Browsers do not allow a page to start sound by itself.
 - A lost family link cannot be recovered.
-- It has not been tested with real grandparents yet. That is the next step.
+- One real family has tried it, for one evening: a grandmother, an uncle, an aunt and cousins. They found bugs that
+  the tests had missed, now fixed. Nobody has used it for weeks yet.
 
 ## How it was made
 
