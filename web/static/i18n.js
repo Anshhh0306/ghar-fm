@@ -62,7 +62,6 @@ const copy = {
   addVoice: ["Add your voice", "अपनी आवाज़ जोड़िए"],
   who: ["Who is this?", "आप कौन हैं?"],
   close: ["Close", "बंद कीजिए"],
-  whoToDadi: ["Who are you to Dadi?", "आप दादी के क्या लगते हैं?"],
   son: ["Son", "बेटा"],
   daughter: ["Daughter", "बेटी"],
   grandchild: ["Grandchild", "पोता या पोती"],
