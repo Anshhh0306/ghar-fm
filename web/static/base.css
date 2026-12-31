@@ -78,7 +78,7 @@ button:disabled { cursor: default }
 /* Both languages are always in sight, and the dark one is in use. */
 #language { padding: 0 4px; white-space: nowrap }
 #language span { display: inline-block; height: 38px; line-height: 40px; padding: 0 9px; border-radius: 7px; vertical-align: top; margin-top: 4px }
-#language [aria-current] { background: var(--ink); color: white }
+#language [aria-current] { background: var(--ink); color: var(--key) }
 #guide::after, #language::after { content: ""; position: absolute; inset: -4px 0 }
 #guide:active, #language:active { transform: none }
 @media (max-width: 400px) {

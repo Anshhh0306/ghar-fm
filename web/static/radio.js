@@ -1,4 +1,4 @@
-import { forget, isDemo, key, link, recall, request, sendClip, watchFamily } from "./api.js";
+import { forget, isDemo, key, link, measureClock, recall, request, sendClip, watchFamily } from "./api.js";
 import { broadcastTitle, cover, isNewYear, local, t, translate } from "./i18n.js";
 import { createRadio, icon } from "./radio-view.js";
 import { Engine } from "./engine.js";
@@ -11,7 +11,7 @@ import { bindKnob, neighbour, volumeStep } from "./controls.js";
 import { photoLoader, wallpaperName } from "./wallpaper.js";
 import { replyBox, speaker } from "./replies.js";
 import { guide } from "./guide.js";
-import { broadcastPhase, clockOffset, nearestStation, signalStrength, snap } from "./tuner.js";
+import { broadcastPhase, nearestStation, signalStrength, snap } from "./tuner.js";
 
 const view = createRadio();
 const { root, find } = view;
@@ -254,17 +254,9 @@ function updateBroadcast(show, { countdown: count, moment, cue, closing: greetin
 async function measure() {
   if (pendingClock) return;
   pendingClock = true;
-  const samples = [];
-  for (let i = 0; i < 5; i++) {
-    const start = Date.now();
-    try {
-      const { value } = await request("time", "GET", undefined, { timeout: 3200 });
-      samples.push({ start, end: Date.now(), now_ms: value.now_ms });
-    } catch { /* Keep the last good estimate when offline. */ }
-  }
+  const estimate = await measureClock();
   pendingClock = false;
-  if (samples.length) {
-    const estimate = clockOffset(samples);
+  if (estimate !== null) {
     const changed = Math.abs(estimate - offset) > 80;
     offset = estimate;
     tick(changed);

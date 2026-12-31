@@ -141,13 +141,13 @@ body { --width: 490px; --gap: clamp(12px, 100svh - 778px, 66px) }
   text-align: center;
 }
 #demo { margin-top: 16px }
-/* On a phone the way out of a show stays in view, between the name and the language. */
+/* On a phone the way out of a show stays in view. It takes the place of the name, beside the language. */
 @media (min-width: 350px) and (max-width: 799px) and (min-height: 541px) {
-  #hear.showing { position: absolute; top: 8px; left: 138px; right: 84px; height: 46px; min-height: 0; padding: 0 4px; font-size: 18px; box-shadow: none }
-  :lang(hi) #hear.showing { left: 136px; right: 122px }
+  #hear.showing { --side: max(14px, 50% - 245px); position: absolute; top: 8px; left: var(--side); right: calc(var(--side) + 172px); height: 46px; min-height: 0; padding: 0 4px; font-size: 20px; box-shadow: none }
+  body:has(#hear.showing) .brand { visibility: hidden }
 }
-@media (min-width: 520px) and (max-width: 799px) and (min-height: 541px) {
-  #hear.showing, :lang(hi) #hear.showing { left: calc(50% - 95px); right: auto; width: 190px }
+@media (min-width: 350px) and (max-width: 400px) and (min-height: 541px) {
+  #hear.showing { right: 158px }
 }
 @media (min-width: 740px) and (max-width: 799px) and (min-height: 541px) {
   #hear.showing { top: 22px }

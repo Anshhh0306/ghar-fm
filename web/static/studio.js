@@ -1,4 +1,4 @@
-import { forget, isDemo, key, link, pathId, recall, remember, renew, request, sendClip, watchFamily } from "./api.js";
+import { forget, isDemo, key, link, measureClock, pathId, recall, remember, renew, request, sendClip, watchFamily } from "./api.js";
 import { wallpaperPicker } from "./studio-wallpaper.js";
 import { chosenClip, record } from "./recorder.js";
 import { broadcastTitle, cover, local, t, translate } from "./i18n.js";
@@ -12,7 +12,7 @@ const renderWallpaper = wallpaperPicker($("#wallpaper"), job => task($("#wallFie
 }));
 const cards = new Map();
 let family, refresh, opened, issue = "", note = "", noteTimer;
-let active, endRecording, leaving = false;
+let active, endRecording, leaving = false, offset = 0;
 // A guide waits until the link is known to work.
 let greet = !!key();
 const clips = clipPlayer(tell);
@@ -214,7 +214,7 @@ function createCard(station, index) {
 
 function renderShow() {
   const show = family.broadcast;
-  const ended = show && show.ends_at_ms <= Date.now();
+  const ended = show && show.ends_at_ms <= Date.now() + offset;
   $("#plan").hidden = !!show && !ended;
   $("#scheduled").hidden = !show;
   if (!show) return;
@@ -345,4 +345,5 @@ else {
   cover("");
   tour.open();
 }
+measureClock().then(estimate => { offset = estimate ?? 0; });
 setInterval(() => { if (family?.broadcast) renderShow(); }, 3000);

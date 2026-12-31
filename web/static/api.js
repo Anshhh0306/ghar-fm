@@ -1,3 +1,5 @@
+import { clockOffset } from "./tuner.js";
+
 export const key = () => location.hash.slice(1);
 // Demo keys start with "demo". A radio page without a key is the same: nobody's radio yet.
 export const isDemo = () => !key() || key().startsWith("demo");
@@ -95,6 +97,19 @@ export const audioBytes = async id => (await request("audio/" + pathId(id), "GET
 export function sendClip(path, clip, secret) {
   const { by, ...about } = clip.reply ?? {};
   return request(path + "?" + new URLSearchParams({ duration_ms: clip.duration, ...about }), "POST", clip.blob, { by, timeout: 90000, secret });
+}
+
+// How far this device's clock is from the server's, or null when the server cannot be reached.
+export async function measureClock() {
+  const samples = [];
+  for (let i = 0; i < 5; i++) {
+    const start = Date.now();
+    try {
+      const { value } = await request("time", "GET", undefined, { timeout: 3200 });
+      samples.push({ start, end: Date.now(), now_ms: value.now_ms });
+    } catch { /* Keep the last good estimate when offline. */ }
+  }
+  return samples.length ? clockOffset(samples) : null;
 }
 
 export function watchFamily(role, receive, error, now = Date.now) {
