@@ -21,6 +21,7 @@ const action = document.querySelector("#action");
 const notice = document.querySelector("#notice");
 const demoActions = document.querySelector("#demoActions");
 const studioLink = document.querySelector("#demoStudio");
+const more = document.querySelector("#more");
 const demoNote = document.querySelector("#demo");
 const demoAgain = document.querySelector("#demoAgain");
 const addVoice = document.querySelector("#addVoice");
@@ -564,6 +565,12 @@ function receive(data) {
   // The phone that scanned the code goes straight to the radio.
   if (first && !location.search) tour.open();
 }
+
+// Buttons below the edge of a small screen get an arrow that goes down to them.
+more.innerHTML = icon("down");
+more.onclick = () => demoActions.scrollIntoView({ block: "end", behavior: reduced.matches ? "auto" : "smooth" });
+new IntersectionObserver(([seen]) => more.classList.toggle("needed", seen.intersectionRatio < .7),
+  { threshold: .7 }).observe(demoActions);
 
 // Nobody's radio: the demo behind this link has ended, or there was no link at all.
 function showStart() {

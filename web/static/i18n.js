@@ -78,6 +78,7 @@ const copy = {
   hear: ["Hear everyone together", "सबको एक साथ सुनिए"],
   hearNow: ["Hear the whole family together", "पूरे परिवार को एक साथ सुनिए"],
   phone: ["Use your phone as a second radio", "अपने फ़ोन को दूसरा रेडियो बनाइए"],
+  more: ["More buttons", "और बटन"],
   scan: ["Scan this with your phone camera", "फ़ोन के कैमरे से इसे स्कैन कीजिए"],
   tapOn: ["Tap Turn on the radio", "“रेडियो चालू कीजिए” दबाइए"],
   listenTogether: ["Then press the button below and listen to both", "फिर नीचे का बटन दबाइए और दोनों रेडियो सुनिए"],

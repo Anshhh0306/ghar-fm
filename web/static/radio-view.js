@@ -6,6 +6,7 @@ const icons = {
   mic: '<rect x="13" y="3" width="14" height="23" rx="7" fill="currentColor"/><path d="M5 19a15 15 0 0 0 30 0M20 34v7"/>',
   prev: '<path d="m15 5-7 7 7 7"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
+  down: '<path d="M12 4v15M5 12l7 7 7-7"/>',
   done: '<path d="m3 12 6 6L21 5"/>',
   stop: '<rect x="5" y="5" width="14" height="14" rx="1" fill="currentColor"/>'
 };
