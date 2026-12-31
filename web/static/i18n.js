@@ -193,7 +193,7 @@ function saved() {
 }
 let lang = saved() === "hi" ? "hi" : "en";
 
-// The demo family and the relation buttons. Names a family types itself stay as they typed them.
+// The demo family and common relations. Names a family types itself stay as they typed them.
 const words = [
   copy.dadi, copy.dada, copy.nani, copy.nana, copy.son, copy.daughter, copy.grandchild, copy.friend,
   ["Sharma", "शर्मा"], ["Meera", "मीरा"], ["Rajesh", "राजेश"], ["Aarav", "आरव"], ["Sunita", "सुनीता"], ["Kabir", "कबीर"],

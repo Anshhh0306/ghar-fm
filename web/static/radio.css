@@ -189,8 +189,6 @@ dialog button { padding: 6px 12px; overflow-wrap: anywhere }
   border: 2px solid var(--ink);
   border-radius: 10px;
 }
-#relations { display: flex; flex-wrap: wrap; gap: 14px 8px; margin: 6px 0 14px }
-#relations button { flex: 1 0 auto; padding-inline: 9px; max-width: 100% }
 dialog [role=alert]:empty { display: none }
 #elders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px }
 #elders button { min-height: 72px; font-size: 27px; font-weight: 800 }

@@ -107,9 +107,6 @@ export function voiceDialog({ discard, again, published, waiting }) {
       error.textContent = t("badAudio");
     }
   };
-  for (const button of find("#relations").children) {
-    button.onclick = () => { find("#relation").value = button.textContent; };
-  }
   find("#again").onclick = () => { close(true); again(); };
   find(".close").onclick = () => { close(); discard(); };
   dialog.oncancel = event => {

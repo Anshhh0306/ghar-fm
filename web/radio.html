@@ -58,16 +58,9 @@
       <label><span data-t="name"></span>
         <input name="name" required maxlength="40" pattern=".*\S.*" autocomplete="name">
       </label>
-      <div>
-        <label for="relation" data-t="whoToDadi"></label>
-        <div id="relations">
-          <button type="button" data-t="son"></button>
-          <button type="button" data-t="daughter"></button>
-          <button type="button" data-t="grandchild"></button>
-          <button type="button" data-t="friend"></button>
-        </div>
-        <input id="relation" name="relation" maxlength="60">
-      </div>
+      <label><span data-t="whoToDadi"></span>
+        <input name="relation" maxlength="60">
+      </label>
       <p role="alert"></p>
       <button type="submit" class="accent" data-t="putMeOn"></button>
       <button type="button" id="again" data-t="recordAgain"></button>
