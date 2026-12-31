@@ -48,12 +48,15 @@ const now = () => Date.now() + offset;
 const celebrate = fireworks(root, now);
 const busy = () => ["recording", "loading", "sending"].includes(state);
 const stations = () => family?.stations || [];
+// Nobody has recorded yet, so there is nothing to speak back to. The red button adds a voice.
+const silent = () => !!family && stations().length < 12 && !stations().some(s => s.messages.length);
 const voice = voiceDialog({
   discard() {
     engine.volume(level);
     addVoice.focus();
   },
   again: () => beginRecording(true),
+  waiting: name => stations().find(s => !s.messages.length && s.name.toLowerCase() === name.toLowerCase())?.id,
   published({ family: updated, id }) {
     receive(updated);
     voice.close();
@@ -70,7 +73,7 @@ const replies = replyBox(history, me, playing => engine?.volume(playing ? 0 : le
 const tour = guide("radio", [
   { at: ["#action"], text: () => "guideOn", must: true, done: () => on },
   { at: ["#tuning"], text: () => "guideKnob", must: true, skip: () => !stations().length, done: () => station, after: 1500 },
-  { at: ["#action"], text: () => "guideTalk", done: () => state === "sent" },
+  { at: ["#action"], text: () => "guideTalk", skip: silent, done: () => state === "sent" },
   {
     at: ["#action.recording", "#addVoice:enabled"], text: () => adding ? "guideStop" : "guideAdd",
     skip: () => stations().length >= 12 && !pendingStation,
@@ -83,7 +86,7 @@ const tour = guide("radio", [
 
 function hint(title) {
   if (state === "sent") return me.name ? t("sentAs", { name: me.name }) : "";
-  if (state === "recording") return t("speaking");
+  if (state === "recording") return !adding && me.name ? t("replyAs", { name: me.name }) : t("speaking");
   if (over) return key() ? t("demoOver") : "";
   const audioIssue = ["badAudio", "connection", "loading"].includes(status) ? status
     : station && !station.messages.length && !live ? "empty" : "";
@@ -97,7 +100,7 @@ function hint(title) {
     if (fresh) return t("fresh", fresh);
   }
   if (on && station) return t("press");
-  return stations().length ? t("tapName") : "";
+  return !stations().length ? "" : t(silent() ? "empty" : "tapName");
 }
 
 function render() {
@@ -116,7 +119,7 @@ function render() {
   const description = tuned ? (status ? t(status) : "") : instruction;
   view.identify(tuned, description, headline || (!on && local(family?.name)), headline ? "" : undefined, live);
   const mode = state || (over ? "start" : !on ? countdown ? "almost" : "on"
-    : interrupted ? "resume" : station ? "speak" : "reply");
+    : interrupted ? "resume" : silent() ? "addVoice" : station ? "speak" : "reply");
   const symbol = { on: "power", almost: "power", resume: "power", recording: "stop", sent: "done" }[mode] || "mic";
   const label = t(adding && mode === "recording" ? "stop" : mode, { name: station?.name });
   if (action.textContent !== label) {
@@ -406,7 +409,7 @@ action.onclick = () => {
     stopRecording();
   } else if (draft) send();
   else if (!on || interrupted) activate();
-  else beginRecording();
+  else beginRecording(silent());
 };
 power.onclick = () => on ? turnOff() : activate();
 addVoice.onclick = () => {

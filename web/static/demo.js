@@ -30,18 +30,20 @@ export function publication(clip, secret) {
     }
     empty = null;
   }
-  async function submit(details) {
+  // `into` is a station the family already made and nobody has recorded for. It is never deleted.
+  async function submit(details, into) {
     if (empty) await cleanup();
     if (!saved) {
-      const { value } = await request("stations", "POST", details, { secret });
+      const id = into ?? (await request("stations", "POST", details, { secret })).value.id;
       try {
-        await sendClip("stations/" + pathId(value.id) + "/messages", clip, secret);
+        await sendClip("stations/" + pathId(id) + "/messages", clip, secret);
       } catch (e) {
-        empty = value.id;
+        if (into) throw e;
+        empty = id;
         await cleanup();
         throw e;
       }
-      saved = value.id;
+      saved = id;
     }
     const { value } = await request("family");
     if (value.role !== "radio") throw new Error("wrongKey");
@@ -50,7 +52,7 @@ export function publication(clip, secret) {
   return { submit, get saved() { return !!saved; } };
 }
 
-export function voiceDialog({ discard, again, published }) {
+export function voiceDialog({ discard, again, published, waiting }) {
   const dialog = document.querySelector("#voiceDialog");
   const find = selector => dialog.querySelector(selector);
   const form = find("form"), audio = find("audio"), preview = find("#preview");
@@ -126,7 +128,7 @@ export function voiceDialog({ discard, again, published }) {
     error.textContent = "";
     let result;
     try {
-      result = await current.submit(details);
+      result = await current.submit(details, waiting(details.name));
     } catch (e) {
       if (job !== current) return;
       sending = false;

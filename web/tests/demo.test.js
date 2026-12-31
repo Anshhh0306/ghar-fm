@@ -51,6 +51,18 @@ test("a failed upload deletes only the newly created station and keeps the clip 
   assert.deepEqual(calls[4], ["POST", "/api/stations/retry/messages?duration_ms=1600", "studio", clip.blob]);
 });
 
+test("a voice goes into the station that was waiting for it, which a failed upload never deletes", async t => {
+  const calls = api(t, 500, {}, family);
+  const job = publication(clip, "listener");
+  await assert.rejects(job.submit(details, "waiting"), /connection/);
+  assert.deepEqual(await job.submit(details, "waiting"), { family, id: "waiting" });
+  assert.deepEqual(calls.map(call => call.slice(0, 2)), [
+    ["POST", "/api/stations/waiting/messages?duration_ms=1600"],
+    ["POST", "/api/stations/waiting/messages?duration_ms=1600"],
+    ["GET", "/api/family"]
+  ]);
+});
+
 test("if cleanup loses its connection, retry removes the empty station before posting again", async t => {
   const calls = api(t, station, 500, 503, 404, station, {}, family);
   const job = publication(clip, "studio");

@@ -69,7 +69,7 @@ more, because of the network and speaker delay (Bluetooth especially).
 |---|---|
 | `web/` | Plain HTML, CSS and JavaScript with no build step. The static, whistle and warm voice are made live with Web Audio. |
 | `server/` | FastAPI and SQLite. Audio is stored as files. |
-| `tests/`, `web/tests/` | 56 server tests and 37 browser logic tests. GitHub runs them on every push. |
+| `tests/`, `web/tests/` | 56 server tests and 38 browser logic tests. GitHub runs them on every push. |
 
 No AI runs in the app, so there is no quota to run out. English and Hindi throughout. Works with a keyboard and
 respects reduced motion. Privacy details are in [SECURITY.md](SECURITY.md).
