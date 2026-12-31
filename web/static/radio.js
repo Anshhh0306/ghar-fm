@@ -49,7 +49,8 @@ const celebrate = fireworks(root, now);
 const busy = () => ["recording", "loading", "sending"].includes(state);
 const stations = () => family?.stations || [];
 // Nobody has recorded yet, so there is nothing to speak back to. The red button adds a voice.
-const silent = () => !!family && stations().length < 12 && !stations().some(s => s.messages.length);
+const recorded = () => stations().filter(s => s.messages.length).length;
+const silent = () => !!family && stations().length < 12 && !recorded();
 const voice = voiceDialog({
   discard() {
     engine.volume(level);
@@ -72,12 +73,12 @@ const replies = replyBox(history, playing => engine?.volume(playing ? 0 : level)
 
 const tour = guide("radio", [
   { at: ["#action"], text: () => "guideOn", must: true, done: () => on },
-  { at: ["#tuning"], text: () => "guideKnob", must: true, skip: () => !stations().length, done: () => station, after: 1500 },
+  { at: ["#tuning"], text: () => "guideKnob", must: true, skip: silent, done: () => station, after: 1500 },
   { at: ["#action"], text: () => "guideTalk", skip: silent, done: () => state === "sent" },
   {
     at: ["#action.recording", "#addVoice:enabled"], text: () => adding ? "guideStop" : "guideAdd",
     skip: () => stations().length >= 12 && !pendingStation,
-    count: () => stations().length, done: before => stations().length > before && !pendingStation
+    count: recorded, done: before => recorded() > before && !pendingStation
   },
   { at: ["#phone"], text: () => "guidePhone", when: () => desktop.matches },
   { at: ["#hear"], text: () => "guideHear" },
