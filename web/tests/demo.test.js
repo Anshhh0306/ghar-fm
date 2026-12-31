@@ -6,6 +6,7 @@ const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
 const { publication, drawCode } = await import("../static/demo.js");
 const { sendClip } = await import("../static/api.js");
+const { typed } = await import("../static/replies.js");
 if (storage) Object.defineProperty(globalThis, "localStorage", storage);
 else delete globalThis.localStorage;
 delete globalThis.window;
@@ -61,6 +62,13 @@ test("a voice goes into the station that was waiting for it, which a failed uplo
     ["POST", "/api/stations/waiting/messages?duration_ms=1600"],
     ["GET", "/api/family"]
   ]);
+});
+
+test("typed names are offered again in the same place, without repeats or the elders' own buttons", () => {
+  const elders = ["Dadi", "Dada", "Nani", "Nana"];
+  assert.deepEqual(typed(["Dadi"], elders), []);
+  assert.deepEqual(typed(["", "Rohan", "दादी", "Thami", "Rohan"], elders), ["Rohan", "Thami"]);
+  assert.deepEqual(typed(["A", "B", "C", "D", "E"], elders), ["B", "C", "D", "E"]);
 });
 
 test("if cleanup loses its connection, retry removes the empty station before posting again", async t => {

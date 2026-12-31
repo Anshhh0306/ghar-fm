@@ -85,8 +85,8 @@
       <label><span data-t="orName"></span>
         <input name="name" required maxlength="40" pattern=".*\S.*" autocomplete="name">
       </label>
-      <button type="submit" class="accent"></button>
-      <button type="button" class="close"></button>
+      <button type="submit" class="accent" data-t="sendReply"></button>
+      <button type="button" class="close" data-t="noName"></button>
     </form>
   </dialog>
   <dialog id="repliesDialog" aria-labelledby="repliesTitle">
@@ -96,7 +96,6 @@
     </div>
     <p role="alert"></p>
     <div id="replyList"></div>
-    <div id="speaker" hidden><span></span> <button id="changeSpeaker" data-t="change"></button></div>
   </dialog>
   <dialog id="phoneDialog" aria-labelledby="scanTitle">
     <div class="dialogHead">

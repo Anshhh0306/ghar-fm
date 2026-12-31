@@ -198,7 +198,6 @@ dialog [role=alert]:empty { display: none }
 .message button { flex: none; min-width: 84px }
 .message p { white-space: pre-line; overflow-wrap: anywhere }
 .message p::first-line { font-weight: 800; font-size: 1.15em }
-#speaker { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 #again, #preview { justify-self: center; min-width: 50% }
 #phoneDialog { text-align: center }
 #qr { display: block; margin: auto; width: 280px; height: 280px; background: white; fill: black; shape-rendering: crispEdges }

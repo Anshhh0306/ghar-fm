@@ -68,7 +68,7 @@ const voice = voiceDialog({
 });
 
 const me = speaker();
-const replies = replyBox(history, me, playing => engine?.volume(playing ? 0 : level));
+const replies = replyBox(history, playing => engine?.volume(playing ? 0 : level));
 
 const tour = guide("radio", [
   { at: ["#action"], text: () => "guideOn", must: true, done: () => on },
@@ -86,7 +86,7 @@ const tour = guide("radio", [
 
 function hint(title) {
   if (state === "sent") return me.name ? t("sentAs", { name: me.name }) : "";
-  if (state === "recording") return !adding && me.name ? t("replyAs", { name: me.name }) : t("speaking");
+  if (state === "recording") return t("speaking");
   if (over) return key() ? t("demoOver") : "";
   const audioIssue = ["badAudio", "connection", "loading"].includes(status) ? status
     : station && !station.messages.length && !live ? "empty" : "";
@@ -347,7 +347,7 @@ async function beginRecording(forDial = false) {
   render();
   try {
     stopRecording = await record(clip => {
-      if (!forDial) { draft = { ...clip, reply }; if (me.name) send(); else me.ask(send, true); return; }
+      if (!forDial) { draft = { ...clip, reply }; me.ask(send); return; }
       adding = false;
       state = "";
       if (!family) { engine.volume(level); render(); return; }
