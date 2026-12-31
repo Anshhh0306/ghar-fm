@@ -26,9 +26,12 @@ export function speaker() {
     done = null;
     next?.();
   }
-  function choose(value) {
+  function remember(value) {
     names = others().concat(others().includes(value) ? [] : value);
     try { localStorage.setItem(place, names.join("\n")); } catch { /* It is typed again next time. */ }
+  }
+  function choose(value) {
+    remember(value);
     finish(value);
   }
   form.onsubmit = event => {
@@ -40,6 +43,7 @@ export function speaker() {
   dialog.oncancel = event => { event.preventDefault(); finish(); };
   return {
     get name() { return name; },
+    remember,
     ask(then) {
       done = then;
       input.value = "";

@@ -60,6 +60,7 @@ const voice = voiceDialog({
   waiting: name => stations().find(s => !s.messages.length && s.name.toLowerCase() === name.toLowerCase())?.id,
   published({ family: updated, id }) {
     receive(updated);
+    me.remember(updated.stations.find(s => s.id === id)?.name);  // They may reply next.
     voice.close();
     pendingStation = id;
     engine.volume(level);
@@ -412,7 +413,14 @@ action.onclick = () => {
   else if (!on || interrupted) activate();
   else beginRecording(silent());
 };
-power.onclick = () => on ? turnOff() : activate();
+// A double tap must not switch it straight back on.
+let offAt = -Infinity;
+power.onclick = () => {
+  if (on) { turnOff(); offAt = performance.now(); }
+  else if (performance.now() - offAt > 800) activate();
+};
+// A first touch anywhere may start the radio. Once it was turned off, only a button does.
+const touched = () => (on || !engine) && activate();
 addVoice.onclick = () => {
   if (!family || state || stations().length >= 12 || !activate(true)) return;
   beginRecording(true);
@@ -490,7 +498,7 @@ find(".names").onclick = event => {
   const button = event.target.closest("button");
   if (button) goTo(stations().find(s => s.id === button.dataset.id));
 };
-bindKnob(view.tune, { get: () => freq, set: tune, page: changeStation, activate: () => !live && !closing && activate() });
+bindKnob(view.tune, { get: () => freq, set: tune, page: changeStation, activate: () => !live && !closing && touched() });
 
 function adjustVolume(direction) {
   if (!activate()) return;
@@ -503,7 +511,7 @@ view.sound(level);
 find("#softer").onclick = () => adjustVolume(-1);
 find("#louder").onclick = () => adjustVolume(1);
 root.addEventListener("click", e => {
-  if (!on && !e.target.closest('button,[role="slider"]')) activate();
+  if (!on && !e.target.closest('button,[role="slider"]')) touched();
 });
 
 function wake() {
